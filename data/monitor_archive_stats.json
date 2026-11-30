@@ -10,5 +10,17 @@
     "sl_recover": 62,
     "with_3d": 102,
     "run_date": "2026-11-13"
+  },
+  {
+    "n": 37,
+    "date_from": "2026-11-11",
+    "date_to": "2026-11-25",
+    "win": 31,
+    "avg_max3d": 6.87,
+    "avg_d3": -3.58,
+    "sl": 31,
+    "sl_recover": 25,
+    "with_3d": 37,
+    "run_date": "2026-12-01"
   }
 ]
