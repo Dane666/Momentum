@@ -2371,258 +2371,6 @@
     "pnl_ratio": -6.38
   },
   {
-    "date": "2026-11-23",
-    "code": "000430",
-    "name": "张家界",
-    "price": 5.35,
-    "sl_price": 4.55,
-    "tp_price": 6.15,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.2413,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": 1.68
-  },
-  {
-    "date": "2026-11-23",
-    "code": "001309",
-    "name": "德明利",
-    "price": 172.1,
-    "sl_price": 146.28,
-    "tp_price": 197.91,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.1484,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": 5.64,
-    "trail_stop": 172.1
-  },
-  {
-    "date": "2026-11-23",
-    "code": "603045",
-    "name": "福达合金",
-    "price": 27.77,
-    "sl_price": 23.6,
-    "tp_price": 31.94,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.1643,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": 5.33,
-    "trail_stop": 27.77
-  },
-  {
-    "date": "2026-11-23",
-    "code": "000692",
-    "name": "惠天热电",
-    "price": 3.39,
-    "sl_price": 2.88,
-    "tp_price": 3.9,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.2697,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": 2.65
-  },
-  {
-    "date": "2026-11-23",
-    "code": "002259",
-    "name": "升达林业",
-    "price": 3.31,
-    "sl_price": 2.81,
-    "tp_price": 3.81,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.1764,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": 2.11
-  },
-  {
-    "date": "2026-11-23",
-    "code": "601916",
-    "name": "浙商银行",
-    "price": 3.06,
-    "sl_price": 2.69,
-    "tp_price": 3.37,
-    "status": "WATCHING",
-    "type": "DEFENSIVE",
-    "support": null,
-    "pressure": null,
-    "weight": null,
-    "regime_state": null,
-    "regime_scale": null,
-    "hold_max_days": 20,
-    "max_pnl": 1.31
-  },
-  {
-    "date": "2026-11-23",
-    "code": "002936",
-    "name": "郑州银行",
-    "price": 1.78,
-    "sl_price": 1.57,
-    "tp_price": 1.96,
-    "status": "WATCHING",
-    "type": "DEFENSIVE",
-    "support": null,
-    "pressure": null,
-    "weight": null,
-    "regime_state": null,
-    "regime_scale": null,
-    "hold_max_days": 20,
-    "max_pnl": 0.56
-  },
-  {
-    "date": "2026-11-23",
-    "code": "002839",
-    "name": "张家港行",
-    "price": 4.47,
-    "sl_price": 3.93,
-    "tp_price": 4.92,
-    "status": "WATCHING",
-    "type": "DEFENSIVE",
-    "support": null,
-    "pressure": null,
-    "weight": null,
-    "regime_state": null,
-    "regime_scale": null,
-    "hold_max_days": 20,
-    "max_pnl": -0.22
-  },
-  {
-    "date": "2026-11-23",
-    "code": "600928",
-    "name": "西安银行",
-    "price": 3.75,
-    "sl_price": 3.3,
-    "tp_price": 4.12,
-    "status": "WATCHING",
-    "type": "DEFENSIVE",
-    "support": null,
-    "pressure": null,
-    "weight": null,
-    "regime_state": null,
-    "regime_scale": null,
-    "hold_max_days": 20,
-    "max_pnl": -0.27
-  },
-  {
-    "date": "2026-11-23",
-    "code": "601658",
-    "name": "邮储银行",
-    "price": 5.87,
-    "sl_price": 5.17,
-    "tp_price": 6.46,
-    "status": "WATCHING",
-    "type": "DEFENSIVE",
-    "support": null,
-    "pressure": null,
-    "weight": null,
-    "regime_state": null,
-    "regime_scale": null,
-    "hold_max_days": 20,
-    "max_pnl": 2.04
-  },
-  {
-    "date": "2026-11-24",
-    "code": "601916",
-    "name": "浙商银行",
-    "price": 3.08,
-    "sl_price": 2.71,
-    "tp_price": 3.39,
-    "status": "WATCHING",
-    "type": "DEFENSIVE",
-    "support": null,
-    "pressure": null,
-    "weight": null,
-    "regime_state": null,
-    "regime_scale": null,
-    "hold_max_days": 20,
-    "max_pnl": 0.65
-  },
-  {
-    "date": "2026-11-24",
-    "code": "601169",
-    "name": "北京银行",
-    "price": 6.28,
-    "sl_price": 5.53,
-    "tp_price": 6.91,
-    "status": "WATCHING",
-    "type": "DEFENSIVE",
-    "support": null,
-    "pressure": null,
-    "weight": null,
-    "regime_state": null,
-    "regime_scale": null,
-    "hold_max_days": 20,
-    "max_pnl": 0.16
-  },
-  {
-    "date": "2026-11-24",
-    "code": "601838",
-    "name": "成都银行",
-    "price": 20.82,
-    "sl_price": 18.32,
-    "tp_price": 22.9,
-    "status": "WATCHING",
-    "type": "DEFENSIVE",
-    "support": null,
-    "pressure": null,
-    "weight": null,
-    "regime_state": null,
-    "regime_scale": null,
-    "hold_max_days": 20,
-    "max_pnl": 1.68
-  },
-  {
-    "date": "2026-11-24",
-    "code": "002142",
-    "name": "宁波银行",
-    "price": 35.14,
-    "sl_price": 30.92,
-    "tp_price": 38.65,
-    "status": "WATCHING",
-    "type": "DEFENSIVE",
-    "support": null,
-    "pressure": null,
-    "weight": null,
-    "regime_state": null,
-    "regime_scale": null,
-    "hold_max_days": 20,
-    "max_pnl": 0.6
-  },
-  {
-    "date": "2026-11-24",
-    "code": "601328",
-    "name": "交通银行",
-    "price": 8.94,
-    "sl_price": 7.87,
-    "tp_price": 9.83,
-    "status": "WATCHING",
-    "type": "DEFENSIVE",
-    "support": null,
-    "pressure": null,
-    "weight": null,
-    "regime_state": null,
-    "regime_scale": null,
-    "hold_max_days": 20,
-    "max_pnl": 3.47
-  },
-  {
     "date": "2026-11-24",
     "code": "603725",
     "name": "天安新材",
@@ -2642,22 +2390,6 @@
     "trigger_type": "SL",
     "trigger_time": "2026-11-25 13:04:40",
     "pnl_ratio": -4.99
-  },
-  {
-    "date": "2026-11-24",
-    "code": "002387",
-    "name": "维信诺",
-    "price": 6.32,
-    "sl_price": 6.0,
-    "tp_price": 6.95,
-    "status": "WATCHING",
-    "type": "C_TAIL",
-    "support": null,
-    "pressure": null,
-    "weight": 0.5023,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": 3.8
   },
   {
     "date": "2026-11-24",
@@ -2727,154 +2459,6 @@
     "trigger_type": "SL",
     "trigger_time": "2026-11-25 10:05:23",
     "pnl_ratio": -6.11
-  },
-  {
-    "date": "2026-11-24",
-    "code": "000430",
-    "name": "张家界",
-    "price": 5.28,
-    "sl_price": 4.49,
-    "tp_price": 6.07,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.2422,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": 2.27
-  },
-  {
-    "date": "2026-11-24",
-    "code": "001309",
-    "name": "德明利",
-    "price": 169.99,
-    "sl_price": 144.49,
-    "tp_price": 195.49,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.1489,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": -1.41
-  },
-  {
-    "date": "2026-11-24",
-    "code": "603045",
-    "name": "福达合金",
-    "price": 27.37,
-    "sl_price": 23.26,
-    "tp_price": 31.48,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.164,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": 0.04
-  },
-  {
-    "date": "2026-11-24",
-    "code": "000692",
-    "name": "惠天热电",
-    "price": 3.33,
-    "sl_price": 2.83,
-    "tp_price": 3.83,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.2685,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": 2.1
-  },
-  {
-    "date": "2026-11-24",
-    "code": "002259",
-    "name": "升达林业",
-    "price": 3.25,
-    "sl_price": 2.76,
-    "tp_price": 3.74,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.1764,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": 3.08
-  },
-  {
-    "date": "2026-11-24",
-    "code": "601988",
-    "name": "中国银行",
-    "price": 7.51,
-    "sl_price": 6.61,
-    "tp_price": 8.26,
-    "status": "WATCHING",
-    "type": "DEFENSIVE",
-    "support": null,
-    "pressure": null,
-    "weight": null,
-    "regime_state": null,
-    "regime_scale": null,
-    "hold_max_days": 20,
-    "max_pnl": -0.13
-  },
-  {
-    "date": "2026-11-24",
-    "code": "601288",
-    "name": "农业银行",
-    "price": 7.93,
-    "sl_price": 6.98,
-    "tp_price": 8.72,
-    "status": "WATCHING",
-    "type": "DEFENSIVE",
-    "support": null,
-    "pressure": null,
-    "weight": null,
-    "regime_state": null,
-    "regime_scale": null,
-    "hold_max_days": 20,
-    "max_pnl": 0.76
-  },
-  {
-    "date": "2026-11-24",
-    "code": "601398",
-    "name": "工商银行",
-    "price": 9.22,
-    "sl_price": 8.11,
-    "tp_price": 10.14,
-    "status": "WATCHING",
-    "type": "DEFENSIVE",
-    "support": null,
-    "pressure": null,
-    "weight": null,
-    "regime_state": null,
-    "regime_scale": null,
-    "hold_max_days": 20,
-    "max_pnl": 0.0
-  },
-  {
-    "date": "2026-11-24",
-    "code": "601166",
-    "name": "兴业银行",
-    "price": 20.2,
-    "sl_price": 17.78,
-    "tp_price": 22.22,
-    "status": "WATCHING",
-    "type": "DEFENSIVE",
-    "support": null,
-    "pressure": null,
-    "weight": null,
-    "regime_state": null,
-    "regime_scale": null,
-    "hold_max_days": 20,
-    "max_pnl": 1.53
   },
   {
     "date": "2026-11-25",
@@ -2953,185 +2537,27 @@
     "pnl_ratio": -5.24
   },
   {
-    "date": "2026-11-25",
-    "code": "000430",
-    "name": "张家界",
-    "price": 5.25,
-    "sl_price": 4.46,
-    "tp_price": 6.04,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.2405,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": 0.76
-  },
-  {
-    "date": "2026-11-25",
-    "code": "001309",
-    "name": "德明利",
-    "price": 160.8,
-    "sl_price": 136.68,
-    "tp_price": 184.92,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.1458,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": 0.37
-  },
-  {
-    "date": "2026-11-25",
-    "code": "603045",
-    "name": "福达合金",
-    "price": 25.89,
-    "sl_price": 22.01,
-    "tp_price": 29.77,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.1605,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": 1.43
-  },
-  {
-    "date": "2026-11-25",
-    "code": "000692",
-    "name": "惠天热电",
-    "price": 3.28,
-    "sl_price": 2.79,
-    "tp_price": 3.77,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.2655,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": 1.22
-  },
-  {
-    "date": "2026-11-25",
-    "code": "002259",
-    "name": "升达林业",
-    "price": 3.2,
-    "sl_price": 2.72,
-    "tp_price": 3.68,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.1877,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": 2.19
-  },
-  {
-    "date": "2026-11-25",
-    "code": "601328",
-    "name": "交通银行",
-    "price": 9.14,
-    "sl_price": 8.04,
-    "tp_price": 10.05,
-    "status": "WATCHING",
-    "type": "DEFENSIVE",
-    "support": null,
-    "pressure": null,
-    "weight": null,
-    "regime_state": null,
-    "regime_scale": null,
-    "hold_max_days": 20,
-    "max_pnl": 1.2
-  },
-  {
-    "date": "2026-11-25",
-    "code": "601166",
-    "name": "兴业银行",
-    "price": 20.48,
-    "sl_price": 18.02,
-    "tp_price": 22.53,
-    "status": "WATCHING",
-    "type": "DEFENSIVE",
-    "support": null,
-    "pressure": null,
-    "weight": null,
-    "regime_state": null,
-    "regime_scale": null,
-    "hold_max_days": 20,
-    "max_pnl": 0.29
-  },
-  {
-    "date": "2026-11-25",
-    "code": "601939",
-    "name": "建设银行",
-    "price": 12.59,
-    "sl_price": 11.08,
-    "tp_price": 13.85,
-    "status": "WATCHING",
-    "type": "DEFENSIVE",
-    "support": null,
-    "pressure": null,
-    "weight": null,
-    "regime_state": null,
-    "regime_scale": null,
-    "hold_max_days": 20,
-    "max_pnl": 1.03
-  },
-  {
-    "date": "2026-11-25",
-    "code": "600015",
-    "name": "华夏银行",
-    "price": 6.8,
-    "sl_price": 5.98,
-    "tp_price": 7.48,
-    "status": "WATCHING",
-    "type": "DEFENSIVE",
-    "support": null,
-    "pressure": null,
-    "weight": null,
-    "regime_state": null,
-    "regime_scale": null,
-    "hold_max_days": 20,
-    "max_pnl": 0.15
-  },
-  {
-    "date": "2026-11-25",
-    "code": "601658",
-    "name": "邮储银行",
-    "price": 5.97,
-    "sl_price": 5.25,
-    "tp_price": 6.57,
-    "status": "WATCHING",
-    "type": "DEFENSIVE",
-    "support": null,
-    "pressure": null,
-    "weight": null,
-    "regime_state": null,
-    "regime_scale": null,
-    "hold_max_days": 20,
-    "max_pnl": 0.34
-  },
-  {
     "date": "2026-11-26",
     "code": "002913",
     "name": "奥士康",
     "price": 62.7,
     "sl_price": 59.56,
     "tp_price": 68.97,
-    "status": "WATCHING",
+    "status": "TRIGGERED",
     "type": "C_TAIL",
     "support": null,
     "pressure": null,
     "weight": 0.2631,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": -1.12
+    "max_pnl": 10.48,
+    "trail_stop": 64.42,
+    "tp_part_10": true,
+    "exit_price": 69.27,
+    "pnl_pct": 10.48,
+    "trigger_type": "TP",
+    "trigger_time": "2026-11-30 09:01:24",
+    "pnl_ratio": 10.48
   },
   {
     "date": "2026-11-26",
@@ -3168,7 +2594,7 @@
     "weight": 0.3894,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": -3.69
+    "max_pnl": 4.51
   },
   {
     "date": "2026-11-26",
@@ -3179,7 +2605,8 @@
     "tp_price": 12.430000000000001,
     "status": "WATCHING",
     "type": "STRATEGY",
-    "max_pnl": 0.88
+    "max_pnl": 5.4,
+    "trail_stop": 11.3
   },
   {
     "date": "2026-11-26",
@@ -3190,7 +2617,8 @@
     "tp_price": 22.96,
     "status": "WATCHING",
     "type": "STRATEGY",
-    "max_pnl": -2.38
+    "max_pnl": 6.57,
+    "trail_stop": 21.46
   },
   {
     "date": "2026-11-26",
@@ -3199,9 +2627,16 @@
     "price": 27.85,
     "sl_price": 26.46,
     "tp_price": 30.64,
-    "status": "WATCHING",
+    "status": "TRIGGERED",
     "type": "STRATEGY",
-    "max_pnl": 3.09
+    "max_pnl": 11.27,
+    "trail_stop": 28.82,
+    "tp_part_10": true,
+    "exit_price": 30.99,
+    "pnl_pct": 11.27,
+    "trigger_type": "TP",
+    "trigger_time": "2026-11-30 09:02:01",
+    "pnl_ratio": 11.27
   },
   {
     "date": "2026-11-26",
@@ -3217,7 +2652,7 @@
     "weight": 0.2408,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": 0.97
+    "max_pnl": 4.26
   },
   {
     "date": "2026-11-26",
@@ -3233,7 +2668,9 @@
     "weight": 0.1449,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": 1.96
+    "max_pnl": 11.46,
+    "trail_stop": 161.29,
+    "tp_part_10": true
   },
   {
     "date": "2026-11-26",
@@ -3249,7 +2686,9 @@
     "weight": 0.16,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": 3.41
+    "max_pnl": 11.96,
+    "trail_stop": 26.29,
+    "tp_part_10": true
   },
   {
     "date": "2026-11-26",
@@ -3265,7 +2704,8 @@
     "weight": 0.2663,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": 1.22
+    "max_pnl": 5.2,
+    "trail_stop": 3.27
   },
   {
     "date": "2026-11-26",
@@ -3281,7 +2721,8 @@
     "weight": 0.1881,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": 1.58
+    "max_pnl": 6.94,
+    "trail_stop": 3.17
   },
   {
     "date": "2026-11-26",
@@ -3315,7 +2756,7 @@
     "regime_state": null,
     "regime_scale": null,
     "hold_max_days": 20,
-    "max_pnl": -1.07
+    "max_pnl": -0.76
   },
   {
     "date": "2026-11-26",
@@ -3381,7 +2822,8 @@
     "pressure": null,
     "weight": 0.3692,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": 0.13
   },
   {
     "date": "2026-11-27",
@@ -3396,7 +2838,8 @@
     "pressure": null,
     "weight": 0.2829,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": 0.06
   },
   {
     "date": "2026-11-27",
@@ -3411,7 +2854,8 @@
     "pressure": null,
     "weight": 0.3478,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": 0.0
   },
   {
     "date": "2026-11-27",
@@ -3421,7 +2865,8 @@
     "sl_price": 28.9275,
     "tp_price": 33.495000000000005,
     "status": "WATCHING",
-    "type": "STRATEGY"
+    "type": "STRATEGY",
+    "max_pnl": 1.77
   },
   {
     "date": "2026-11-27",
@@ -3431,7 +2876,8 @@
     "sl_price": 7.59,
     "tp_price": 8.79,
     "status": "WATCHING",
-    "type": "STRATEGY"
+    "type": "STRATEGY",
+    "max_pnl": 0.13
   },
   {
     "date": "2026-11-27",
@@ -3441,7 +2887,8 @@
     "sl_price": 47.95,
     "tp_price": 55.52,
     "status": "WATCHING",
-    "type": "STRATEGY"
+    "type": "STRATEGY",
+    "max_pnl": 0.26
   },
   {
     "date": "2026-11-27",
@@ -3456,7 +2903,8 @@
     "pressure": null,
     "weight": 0.2287,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": 0.0
   },
   {
     "date": "2026-11-27",
@@ -3471,7 +2919,8 @@
     "pressure": null,
     "weight": 0.2552,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": 1.18
   },
   {
     "date": "2026-11-27",
@@ -3486,7 +2935,8 @@
     "pressure": null,
     "weight": 0.1783,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": 0.59
   },
   {
     "date": "2026-11-27",
@@ -3501,7 +2951,8 @@
     "pressure": null,
     "weight": 0.1975,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": 0.37
   },
   {
     "date": "2026-11-27",
@@ -3516,6 +2967,7 @@
     "pressure": null,
     "weight": 0.1403,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": 0.56
   }
 ]
