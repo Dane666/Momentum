@@ -3001,5 +3001,50 @@
     "regime_state": null,
     "regime_scale": null,
     "max_pnl": 3.89
+  },
+  {
+    "date": "2026-11-30",
+    "code": "003007",
+    "name": "直真科技",
+    "price": 35.06,
+    "sl_price": 33.31,
+    "tp_price": 38.57,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.3624,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-11-30",
+    "code": "600303",
+    "name": "曙光股份",
+    "price": 2.56,
+    "sl_price": 2.43,
+    "tp_price": 2.82,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.3455,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-11-30",
+    "code": "002851",
+    "name": "麦格米特",
+    "price": 72.66,
+    "sl_price": 69.03,
+    "tp_price": 79.93,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.2921,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
