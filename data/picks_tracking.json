@@ -3046,5 +3046,35 @@
     "weight": 0.2921,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-11-30",
+    "code": "603650",
+    "name": "彤程新材",
+    "price": 52.86,
+    "sl_price": 50.217,
+    "tp_price": 58.146,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-11-30",
+    "code": "600206",
+    "name": "有研新材",
+    "price": 44.51,
+    "sl_price": 42.28,
+    "tp_price": 47.63,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-11-30",
+    "code": "002625",
+    "name": "光启技术",
+    "price": 19.87,
+    "sl_price": 18.88,
+    "tp_price": 21.86,
+    "status": "WATCHING",
+    "type": "STRATEGY"
   }
 ]
