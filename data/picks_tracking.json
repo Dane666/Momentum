@@ -3076,5 +3076,50 @@
     "tp_price": 21.86,
     "status": "WATCHING",
     "type": "STRATEGY"
+  },
+  {
+    "date": "2026-11-30",
+    "code": "002215",
+    "name": "诺普信",
+    "price": 6.7,
+    "sl_price": 5.7,
+    "tp_price": 7.7,
+    "status": "WATCHING",
+    "type": "LOW_QUALITY",
+    "support": null,
+    "pressure": null,
+    "weight": 0.3547,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-11-30",
+    "code": "000933",
+    "name": "神火股份",
+    "price": 21.55,
+    "sl_price": 18.32,
+    "tp_price": 24.78,
+    "status": "WATCHING",
+    "type": "LOW_QUALITY",
+    "support": null,
+    "pressure": null,
+    "weight": 0.3511,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-11-30",
+    "code": "002847",
+    "name": "盐津铺子",
+    "price": 36.38,
+    "sl_price": 30.92,
+    "tp_price": 41.84,
+    "status": "WATCHING",
+    "type": "LOW_QUALITY",
+    "support": null,
+    "pressure": null,
+    "weight": 0.2942,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
