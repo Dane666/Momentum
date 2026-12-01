@@ -472,7 +472,10 @@ jobs:
           except Exception as _me:
               print(f'[macro] 熔断段跳过: {_me}')
 
-          for pk in picks:
+          # 仅展示尾盘动量类 picks(主动量 STRATEGY / C-Tail), 排除低位绩优 LOW_QUALITY
+          # (后者已有独立「📉 低位绩优股」推送, 避免同一天重复列出相同股票).
+          scan_picks = [p for p in picks if p.get('type') in ('STRATEGY', 'C_TAIL', None)]
+          for pk in scan_picks:
               lines.append(f"  {pk['code']} {pk['name']}: ¥{pk['price']:.2f}")
 
           # 择时空仓说明: 当日若无主动量(STRATEGY)选股, 从 scan_stdout 提取择时原因,
