@@ -2971,5 +2971,50 @@
     "regime_state": null,
     "regime_scale": null,
     "max_pnl": 1.48
+  },
+  {
+    "date": "2026-12-01",
+    "code": "600719",
+    "name": "大连热电",
+    "price": 5.5,
+    "sl_price": 4.67,
+    "tp_price": 6.32,
+    "status": "WATCHING",
+    "type": "LOW_QUALITY",
+    "support": null,
+    "pressure": null,
+    "weight": 0.2518,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-12-01",
+    "code": "002215",
+    "name": "诺普信",
+    "price": 6.67,
+    "sl_price": 5.67,
+    "tp_price": 7.67,
+    "status": "WATCHING",
+    "type": "LOW_QUALITY",
+    "support": null,
+    "pressure": null,
+    "weight": 0.3777,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-12-01",
+    "code": "000933",
+    "name": "神火股份",
+    "price": 21.84,
+    "sl_price": 18.56,
+    "tp_price": 25.12,
+    "status": "WATCHING",
+    "type": "LOW_QUALITY",
+    "support": null,
+    "pressure": null,
+    "weight": 0.3705,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
