@@ -264,7 +264,7 @@ def run():
         notify("💼 持仓提醒", "\n".join(alerts))
         logger.info(f"Saved {len(alerts)} triggers")
 
-    # ---- 市场情绪雷达(四象限: 国家队ETF信号 × 涨跌停情绪交叉判断) ----
+    # ---- 市场情绪雷达(四象限: 大资金ETF信号 × 涨跌停情绪交叉判断) ----
     # 独立于持仓告警: 即使无持仓触发也每半小时推送一次。
     # 把"主力托底意愿(面子)"与"市场赚钱效应(里子)"合成统一结论 + 猫腻预警。
     try:
@@ -276,7 +276,7 @@ def run():
         etf_res = scan_etf()
         national = score_linkage(etf_res)
         notify("📡 市场情绪雷达", render_report(national, limit))
-        logger.info("[Monitor] 市场情绪: 涨停%d 跌停%d 炸板%d | 国家队%d/%d异动 | 象限=%s",
+        logger.info("[Monitor] 市场情绪: 涨停%d 跌停%d 炸板%d | 大资金%d/%d异动 | 象限=%s",
                     limit['zt'], limit['dt'], limit['zb'],
                     national['n_active'], national['n_total'], national['level'])
     except Exception as e:
