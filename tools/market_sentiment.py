@@ -112,13 +112,15 @@ def style_gap(index: Dict[str, dict]) -> Optional[float]:
 
 
 def _style_gap_desc(gap: Optional[float]) -> str:
-    """把风格裂差转成中文描述(防御/进攻/均衡)。"""
+    """把风格裂差转成中文描述(防御/进攻/均衡, 定性升级)。"""
     if gap is None:
         return ""
+    if gap >= 3.0:
+        return f"风格裂差 +{gap:.1f}% (极端分化): 资金全面转入防御, 中小创失血"
     if gap >= STYLE_GAP_DEFENSIVE:
-        return f"风格裂差 +{gap:.1f}% (防御强于成长, 资金避险)"
+        return f"风格裂差 +{gap:.1f}% (防御强于成长): 资金避险, 上证50抗跌"
     if gap <= STYLE_GAP_OFFENSIVE:
-        return f"风格裂差 {gap:.1f}% (成长强于防御, 进攻抄底)"
+        return f"风格裂差 {gap:.1f}% (成长强于防御): 资金进攻抄底"
     return f"风格裂差 {gap:+.1f}% (风格均衡)"
 
 
@@ -161,16 +163,15 @@ def classify_quadrant(national: Dict, limit: Dict) -> Dict:
         label = "🔴 背离 / 托底遇阻"
         # 方向2: 按趋势定性措辞——「缓慢累积」≠「加速蔓延」, 不能一概写"踩踏"
         if trend_dt == "worsening":
-            reading = ("大资金持续爆量护指数(面子), 但跌停加速蔓延/题材踩踏(里子烂了), "
-                       "流动性危机或主力掩护出货, 疑似硬扛。")
+            reading = ("大资金在权重端护指数(面子), 但跌停加速、题材股失血(里子弱), "
+                       "缩量环境下情绪脆弱, 属于「托而不举, 防守为主」的弱势震荡。")
         elif trend_dt == "creeping":
-            reading = ("大资金在护指数(面子), 但跌停仍在缓慢累积、情绪未修复(里子偏弱), "
-                       "结构性托底而非系统性崩溃, 尚待市场确认。")
+            reading = ("大资金在权重端护指数(面子), 但跌停缓慢累积、情绪未修复(里子偏弱), "
+                       "结构性托底而非系统性崩溃, 防守为主, 尚待市场确认。")
         else:
-            reading = ("大资金持续爆量护指数(面子), 但跌停增加/题材走弱(里子烂了), "
-                       "疑似硬扛, 托底效果待观察。")
-        action = ("绝对不要抄底个股! 极易遭遇「指数红盘、个股跌停」。可轻仓跟随"
-                  "买点宽基 ETF 但要设好止损, 历史上托底往往需多次才能成功。")
+            reading = ("大资金在权重端护指数(面子), 但跌停增加、题材走弱(里子弱), "
+                       "托底效果待观察, 防守为主。")
+        action = ""  # 个股/ETF 动作由 render_report 分级拆分, 这里不再复用旧文案
     elif (not national_on) and sentiment in ("warm", "hot"):
         q = "speculation"
         label = "🟡 游资主导 / 结构性行情"
@@ -266,10 +267,10 @@ def detect_anomalies(national: Dict, limit: Dict) -> List[str]:
     # 跌停是否「加速蔓延」(非缓慢累积/收敛/拐头)
     dt_accel = (trend_dt == "worsening") or limit.get("dt_accel", False)
 
-    # 1) 恐慌报警: 半小时跌停增量 > 20 且总数 > 50 (真·加速才报)
+    # 1) 恐慌报警: 半小时跌停增量 > 20 且总数 > 50 (真·加速才报, 措辞降级)
     if (delta_dt is not None and delta_dt > PANIC_DT_DELTA
             and dt > PANIC_DT_TOTAL and dt_accel):
-        warns.append(f"🚨 恐慌报警: 半小时跌停 +{delta_dt} 家(总数 {dt}), 恐慌踩踏蔓延")
+        warns.append(f"🚨 跌停加速: 半小时跌停 +{delta_dt} 家(总数 {dt}), 局部风险释放")
 
     # 2) 虚假繁荣: 指数被权重拉抬(无 ETF 信号) + 跌停加速
     if (not national_on) and dt_accel and (delta_dt is not None and delta_dt > 0):
@@ -278,7 +279,7 @@ def detect_anomalies(national: Dict, limit: Dict) -> List[str]:
     # 3) 无效护盘: ETF 狂买 + 跌停加速; 缓慢累积时降级为中性提示
     if national_on and (delta_dt is not None and delta_dt > 0):
         if dt_accel:
-            warns.append("🔴 无效护盘: 大资金托底遭遇踩踏抛压, 别接飞刀, 等跌停拐头")
+            warns.append("🔴 托底遇阻: 大资金托底但跌停加速, 防守为主, 等跌停拐头")
         else:
             warns.append("🟡 托底遇阻(缓慢): 大资金护盘但跌停仍缓慢累积, "
                          "情绪未修复, 暂不追高")
@@ -294,16 +295,22 @@ def detect_anomalies(national: Dict, limit: Dict) -> List[str]:
         warns.append(f"🛡️ 大资金异动: {national['n_pulse_etf']} 只宽基 ETF 同步脉冲放量"
                      f"(实时申赎停发, 无法确认为国家队)")
 
-    # 6) 矛盾警报: 护盘触发 + 跌停加速(比上半小时 +30% 或超阈值)
+    # 6) 矛盾警报: 护盘触发 + 跌停加速(比上半小时 +30% 或超阈值), 措辞降级
     if (national_on and dt_accel and delta_dt is not None and dt > 0):
         if delta_dt > dt * CONTRADICT_DT_RISE or delta_dt > PANIC_DT_DELTA:
-            warns.append("🔴 矛盾警报: 护盘与情绪背离, 托底遇阻, 防系统性流动性风险")
+            warns.append("🔴 背离加剧: 护盘与情绪背离, 托底遇阻, 缩量阴跌风险上升")
     return warns
 
 
 # --------------------------------------------------------------------------- #
-# 统一渲染: 指数读数 → 情绪资金 → 结论操作
+# 统一渲染: 指数读数 → 情绪资金 → 核心定性 → 分级操作指令
 # --------------------------------------------------------------------------- #
+def _is_after_close(now: Optional[datetime] = None) -> bool:
+    """是否已收盘(≥15:00)。盘后版给「明日计划」, 盘中版给「当前趋势」。"""
+    now = now or datetime.now()
+    return now.hour >= 15
+
+
 def render_report(national: Dict, limit: Dict, index: Optional[Dict] = None) -> str:
     """渲染「市场情绪雷达」综合报告(单条 Bark)。
 
@@ -311,15 +318,20 @@ def render_report(national: Dict, limit: Dict, index: Optional[Dict] = None) -> 
       national: score_linkage() 结果
       limit:    build_brief() 简报 dict
       index:    实时指数 dict(可选; None 则惰性抓取, 失败降级省略指数段)
+
+    场景感知(第4点): 收盘后 → 「盘后复盘版」+ 明日交易计划;
+    盘中 → 「盘中版」+ 尾盘/当前趋势盯盘。
     """
-    now = datetime.now().strftime("%Y-%m-%d %H:%M")
+    now = datetime.now()
+    after_close = _is_after_close(now)
+    ver = "盘后复盘版" if after_close else "盘中版"
     quad = classify_quadrant(national, limit)
     warns = detect_anomalies(national, limit)
 
     if index is None:
         index = fetch_index_readings()
 
-    lines = [f"📡 市场情绪雷达 | {now}", "─" * 36]
+    lines = [f"📡 市场情绪雷达 | {now.strftime('%Y-%m-%d %H:%M')}（{ver}）", "─" * 36]
 
     # ---- 一、指数读数(缺口一: "托底"发生在什么位置) ----
     if index:
@@ -332,12 +344,12 @@ def render_report(national: Dict, limit: Dict, index: Optional[Dict] = None) -> 
             parts.append(f"{label} {_pct(r.get('chg_pct'))}")
         if parts:
             lines.append(" | ".join(parts))
-        # 风格裂差(缺口三: 防御端 vs 进攻端)
+        # 风格裂差(缺口三: 防御端 vs 进攻端, 定性升级)
         gap = style_gap(index)
         gap_s = _style_gap_desc(gap)
         if gap_s:
             lines.append(f"· {gap_s}")
-        # 成交额(新增字段: 两市成交额, 判断放量/缩量)
+        # 成交额(判断放量/缩量)
         amt_line = _amount_line(index)
         if amt_line:
             lines.append(f"· {amt_line}")
@@ -350,60 +362,113 @@ def render_report(national: Dict, limit: Dict, index: Optional[Dict] = None) -> 
     zb = limit.get("zb", 0)
     zt_zb = zt + zb
     zb_rate = (zb / zt_zb) if zt_zb > 0 else 0.0
-    # 跌停累计增量(方向2: 拉长窗口看累计, 避免缩量阴跌的假加速)
-    dt_cum = limit.get("dt_cum")
-    dt_cum_slices = limit.get("dt_cum_slices", 0)
-    trend_dt_v = limit.get("trend_dt")
-    dt_s = f"跌停 {dt} {dd}"
-    if dt_cum is not None and dt_cum_slices >= 2:
-        cum_s = f"近{dt_cum_slices}切片累计{dt_cum:+d}"
-        # 仅在趋势定性明确时标注「加速/缓慢累积」
-        if trend_dt_v == "worsening" or limit.get("dt_accel"):
-            cum_s += " 加速"
-        elif trend_dt_v == "creeping":
-            cum_s += " 缓慢累积非加速"
-        dt_s += f" ({cum_s})"
-    zb_s = f"炸板 {zb}"
-    if zb_rate >= 0.30 and zb > 0:
-        zb_s += f" (炸板率{zb_rate:.0%}偏高)"
-    lines.append(f"· 涨停 {zt} {dz} | {dt_s} | {zb_s}")
-
-    # 大资金(降权: 实时申赎停发, 无法确认为国家队)
-    lines.append(f"· 大资金异动(面子): {national['label']} "
-                 f"({national['n_active']}/{national['n_total']} ETF 异动)")
-    if national.get("n_pulse_etf", 0) > 0:
-        lines.append(f"· {national['n_pulse_etf']} 只宽基同步脉冲放量"
-                     f"(实时申赎停发, 待确认)")
-
-    # 趋势斜率(拐点识别, 方向2: 区分加速/缓慢累积)
+    # 情绪读数(第1点: 加定性, 降级恐慌)
+    lines.append(f"· 情绪读数: 涨停 {zt}{_zt_tag(zt)}{dz} | "
+                 f"跌停 {dt}{_dt_tag(dt)}{dd} | "
+                 f"炸板 {zb}(炸板率{zb_rate:.0%}{_zb_tag(zb_rate)})")
+    # 资金异动(降权)
+    n_active = national.get("n_active", 0)
+    n_total = national.get("n_total", 0)
+    n_pulse = national.get("n_pulse_etf", 0)
+    lines.append(f"· 资金异动: {n_active}/{n_total} 宽基 ETF 异动, "
+                 f"{n_pulse}只同步脉冲(大资金疑似托底, 待确认)")
+    # 趋势定性(第1点: 统一"弱势阴跌"口径)
     trend = _trend_line(limit)
     if trend:
-        lines.append(f"· 趋势: {trend}")
+        lines.append(f"· 趋势定性: {trend}")
 
-    # ---- 三、猫腻预警 ----
-    if warns:
-        lines.append("\n🚨 预警")
-        for w in warns:
-            lines.append(f"· {w}")
+    # ---- 三、核心定性(四象限结论) ----
+    lines.append("\n🚨 核心定性")
+    lines.append(f"【{quad['label'].replace('🔴 ', '').replace('🟢 ', '')
+                   .replace('🟡 ', '').replace('⚫ ', '')}】{quad['reading']}")
 
-    # ---- 四、结论与操作(方向3: 按风格裂差给出「买什么」) ----
-    lines.append("\n💡 结论与操作")
-    lines.append(f"· 象限: {quad['label']}")
-    lines.append(f"· 状态: {quad['reading']}")
-    lines.append(f"· ETF: {_etf_guidance(index, national)}")
-    lines.append(f"· 个股: {quad['action']}")
-    risk = _risk_line(index, limit, national)
+    # ---- 四、操作指令(分级执行) ----
+    lines.append("\n💡 操作指令")
+    lines.append("· 1. ETF端: " + _etf_guidance(index, national))
+    lines.append("· 2. 个股端: " + _stock_guidance(limit, quad))
+    lines.append("· 3. " + _watch_plan(limit, after_close))
+    risk = _risk_line(index, limit, national, after_close)
     if risk:
-        lines.append(f"· 风险: {risk}")
+        lines.append("· 4. 风险: " + risk)
 
-    # 题材/龙头(锦上添花, 仅在情绪活跃时展示)
-    if limit.get("max_lb") and limit["max_lb"] > 0:
-        lines.append(f"· 连板高度 {limit['max_lb']}板 ×{limit.get('max_lb_n', 0)}只, "
-                     f"题材热度参考")
-    if limit.get("themes"):
-        top = "、".join(f"{hb}{n}" for hb, n in limit["themes"][:5])
-        lines.append(f"· 主线题材: {top}")
+    # ---- 五、题材避险定性(第3点) ----
+    theme_note = _theme_guidance(limit)
+    if theme_note:
+        lines.append("\n📌 " + theme_note)
     return "\n".join(lines)
+
+
+def _zt_tag(zt: int) -> str:
+    """涨停定性: 局部活跃 / 情绪一般 / 冰点。"""
+    if zt >= 100:
+        return "(情绪亢奋) "
+    if zt >= 60:
+        return "(局部活跃) "
+    if zt >= 30:
+        return ""
+    return "(情绪冰点) "
+
+
+def _dt_tag(dt: int) -> str:
+    """跌停定性: 整体可控 / 偏高 / 风险释放。"""
+    if dt >= 50:
+        return "(风险释放) "
+    if dt >= 20:
+        return "(偏高) "
+    return "(整体可控) "
+
+
+def _zb_tag(zb_rate: float) -> str:
+    """炸板率定性: 亏钱效应。"""
+    if zb_rate >= 0.40:
+        return " 亏钱效应强"
+    if zb_rate >= 0.30:
+        return " 偏高"
+    return ""
+
+
+def _stock_guidance(limit: Dict, quad: Dict) -> str:
+    """个股端操作(第2点: 管住手 + 避险主线)。
+
+    普跌环境下不抄高位题材, 只做底部防御主线低吸; 高标断板即停。
+    """
+    q = quad.get("quadrant")
+    max_lb = limit.get("max_lb", 0)
+    if q == "divergence" or q == "risk":
+        base = ("坚决不抄底跌幅榜的高位题材股(易遇「指数红盘、个股跌停」), "
+                "只做底部避险主线的低吸, 或干脆空仓。")
+        if max_lb > 0:
+            base += f"最高{max_lb}板高标一旦断板, 立即停止连板接力。"
+        return base
+    if q == "speculation":
+        return ("紧跟主线龙头低吸(游资抱团), 但最高连板股一旦炸板情绪会瞬间反转, "
+                "见炸板即减仓。")
+    # resonance: 可跟随主线
+    return "可积极参与跟随指数共振走强的核心题材主线。"
+
+
+def _watch_plan(limit: Dict, after_close: bool) -> str:
+    """盯盘预警(第4点: 盘后给明日计划, 盘中给尾盘/当前盯盘)。"""
+    prefix = "明日盯盘" if after_close else "尾盘盯盘"
+    return (f"{prefix}预警: 若{('明日开盘' if after_close else '后续半小时')}"
+            f"跌停迅速增至20家以上, 放弃买入; 若沪指跌破今日低点, ETF多单止损。")
+
+
+def _theme_guidance(limit: Dict) -> str:
+    """主线题材定性(第3点: 普跌环境下的题材 = 存量资金高切低避险抱团)。"""
+    themes = limit.get("themes") or []
+    if not themes:
+        return ""
+    top = "、".join(f"{hb}{n}" for hb, n in themes[:5])
+    max_lb = limit.get("max_lb", 0)
+    lb_s = f" 最高{max_lb}板" if max_lb > 0 else ""
+    # 普跌环境(跌停>涨停时)题材多为防御/低位避险; 否则为进攻主线
+    zt = limit.get("zt", 0)
+    dt = limit.get("dt", 0)
+    if dt > 0 and dt >= zt * 0.2:
+        return (f"主线题材(避险方向): {top}{lb_s}。盘面普跌下这些连板是存量资金"
+                f"「高切低」在防御/低位板块抱团, 只能低吸不可追高。")
+    return f"主线题材: {top}{lb_s}。"
 
 
 def _amount_line(index: Dict) -> str:
@@ -419,34 +484,43 @@ def _amount_line(index: Dict) -> str:
         return ""
     total_wan = sum(amts)          # 万元
     total_yi = total_wan / 10000.0  # 亿元
-    return f"两市成交额 {total_yi:.0f} 亿"
+    # 量能定性: <2万亿缩量, 2~2.5万亿正常, >2.5万亿放量(经验阈值)
+    if total_yi < 20000:
+        vol_tag = "(缩量)"
+    elif total_yi > 25000:
+        vol_tag = "(放量)"
+    else:
+        vol_tag = "(量能正常)"
+    return f"两市成交额 {total_yi:.0f} 亿{vol_tag}"
 
 
 def _etf_guidance(index: Dict, national: Dict) -> str:
-    """ETF 操作指引(方向3: 告诉用户「买哪个方向」, 而非笼统「买宽基」)。
+    """ETF 操作指引(方向3+第2点: 告诉用户「买哪个方向、怎么买」)。
 
-    风格裂差决定资金在防御端(上证50/沪深300)还是进攻端(创业板/科创)托底:
-      - 防御强于成长 → 跟随大资金买防御端, 不碰今日领跌的成长端
-      - 成长强于防御 → 抄底进攻端
-      - 无大资金异动 → 不追买
+    明确「网格/金字塔分批」vs「一次性买入」:
+      - 托底往往多次才成功 → 抄底用金字塔轻仓分批/网格, 严设止损
+      - 风格裂差决定买防御端(上证50/沪深300)还是进攻端(创业板/科创)
     """
     national_on = national.get("level") in ("extreme", "normal")
     gap = style_gap(index)
     if not national_on:
-        return "暂无大资金异动, 不追买宽基, 等待明确护盘信号。"
+        return "无大资金异动, 不追买宽基, 等待明确护盘信号。"
     if gap is None:
-        return "可轻仓跟随宽基, 但需设止损(风格裂差缺失, 方向不明)。"
+        return "可金字塔轻仓分批试探宽基(方向不明), 严设止损。"
     if gap >= STYLE_GAP_DEFENSIVE:
-        return ("防御强于成长: 仅考虑沪深300/上证50等防御端, "
-                "不追买创业板/科创类ETF(今日领跌方向), 轻仓, 止损设今日低点下方。")
+        return ("只买防御端(沪深300/上证50), 绝不碰创业板/科创等今日领跌的成长类ETF。"
+                "抄底用金字塔轻仓分批/网格(托底往往多次才成功), 跌破今日低点止损。")
     if gap <= STYLE_GAP_OFFENSIVE:
-        return ("成长强于防御: 可跟随抄底创业板/科创类ETF, "
-                "但今日若已大跌需防惯性, 分批轻仓。")
-    return "风格均衡, 可均衡配置宽基, 但当前无明确方向, 轻仓试错。"
+        return ("成长强于防御: 可跟随买创业板/科创类ETF, 但已大跌需防惯性, "
+                "金字塔分批, 勿一次性满仓。")
+    return "风格均衡: 宽基方向不明, 若参与用网格策略轻仓试错, 勿一次性买入。"
 
 
-def _risk_line(index: Dict, limit: Dict, national: Dict) -> str:
-    """风险提示: 缩量环境下「托底遇阻」可能演变为「托而不举」。"""
+def _risk_line(index: Dict, limit: Dict, national: Dict, is_after_close: bool) -> str:
+    """风险提示(降级措辞): 缩量阴跌 ≠ 系统性流动性危机。
+
+    is_after_close: 是否盘后(收盘后)。盘后版给「明日计划」口径, 盘中版给「当前趋势」口径。
+    """
     gap = style_gap(index)
     dt = limit.get("dt", 0)
     delta_dt = limit.get("delta_dt")
@@ -454,9 +528,11 @@ def _risk_line(index: Dict, limit: Dict, national: Dict) -> str:
     # 缩量阴跌(风格裂差偏防御) + 跌停仍在累积 → 托而不举风险
     if national_on and gap is not None and gap >= STYLE_GAP_DEFENSIVE:
         if dt > 0 and (delta_dt is None or delta_dt >= 0):
-            return "缩量环境下「托底遇阻」可能演变为「托而不举」, 明日仍有低开惯性。"
+            if is_after_close:
+                return "缩量阴跌, 托底未确认; 明日若低开需防惯性, 观察跌停是否止增。"
+            return "缩量阴跌, 托底未确认; 当前趋势未见拐点, 不宜左侧重仓。"
     if delta_dt is not None and delta_dt > 0 and dt > PANIC_DT_TOTAL:
-        return "跌停仍加速且总数偏高, 防系统性流动性风险。"
+        return "跌停仍在累积且总数偏高, 缩量阴跌风险上升。"
     return ""
 
 
@@ -471,19 +547,20 @@ def _delta_s(v: Optional[int]) -> str:
 
 
 def _trend_line(limit: Dict) -> str:
-    """把趋势斜率字段转成中文描述(变化方向比绝对值更重要)。
+    """把趋势斜率字段转成中文趋势定性(变化方向比绝对值更重要)。
 
-    方向2: 区分「加速蔓延」与「缓慢累积」——缩量阴跌下跌停缓慢累积
-    不再被误判为「恐慌蔓延」。
+    第1点口径: 恐慌措辞降级——「跌停加速↑(恐慌蔓延)」改为「弱势阴跌, 局部
+    风险释放」, 避免在真正的底部割肉。worsening/creeping 同属弱势阴跌环境,
+    仅在真·加速(worsening)时额外提示「加速」。
     """
     t_dt = limit.get("trend_dt")
     t_zt = limit.get("trend_zt")
     parts = []
     dt_map = {
-        "converging": "跌停收敛↓(恐慌退潮)",
-        "worsening": "跌停加速↑(恐慌蔓延)",
+        "converging": "跌停收敛↓(情绪修复)",
+        "worsening": "弱势阴跌, 局部风险释放(跌停加速)",
         "turning": "跌停拐头↓(踩踏停止)",
-        "creeping": "跌停缓增(缓慢累积, 非加速)",
+        "creeping": "弱势阴跌, 局部风险释放(缓慢累积)",
     }
     zt_map = {
         "surging": "涨停跳增↑(情绪修复)",

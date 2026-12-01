@@ -104,17 +104,18 @@ def test_quadrant_risk():
 # 猫腻预警
 # --------------------------------------------------------------------------- #
 def test_anomaly_panic():
-    """恐慌报警: 跌停加速 + 增量>20 且总数>50。"""
+    """跌停加速报警: 跌停加速 + 增量>20 且总数>50(措辞降级为「跌停加速」)。"""
     w = detect_anomalies(_nat("calm"),
                          _lim(dt=60, dd=25, trend_dt="worsening"))
-    assert any("恐慌" in x for x in w)
+    assert any("跌停加速" in x for x in w)
+    assert not any("恐慌" in x for x in w)   # 降级后不再用"恐慌"字样
 
 
 def test_anomaly_panic_creeping_no_alert():
-    """缓慢累积(非加速)不触发恐慌报警——避免缩量阴跌的假加速。"""
+    """缓慢累积(非加速)不触发跌停加速报警——避免缩量阴跌的假加速。"""
     w = detect_anomalies(_nat("calm"),
                          _lim(dt=60, dd=25, trend_dt="creeping"))
-    assert not any("恐慌" in x for x in w)
+    assert not any("跌停加速" in x for x in w)
 
 
 def test_anomaly_fake_prosperity():
@@ -124,16 +125,16 @@ def test_anomaly_fake_prosperity():
 
 
 def test_anomaly_invalid_hupan():
-    """无效护盘: ETF 狂买 + 跌停加速。"""
+    """托底遇阻: ETF 狂买 + 跌停加速(措辞降级为「托底遇阻」)。"""
     w = detect_anomalies(_nat("extreme"), _lim(dt=40, dd=12, trend_dt="worsening"))
-    assert any("无效护盘" in x for x in w)
+    assert any("托底遇阻" in x for x in w)
 
 
 def test_anomaly_invalid_hupan_creeping_downgrade():
-    """缓慢累积时「无效护盘」降级为「托底遇阻(缓慢)」, 措辞不再恐慌。"""
+    """缓慢累积时「托底遇阻」降级为「托底遇阻(缓慢)」, 措辞不再恐慌。"""
     w = detect_anomalies(_nat("extreme"), _lim(dt=40, dd=12, trend_dt="creeping"))
-    assert not any("无效护盘" in x for x in w)
     assert any("托底遇阻" in x for x in w)
+    assert any("缓慢" in x for x in w)
 
 
 def test_anomaly_climax():
@@ -225,4 +226,51 @@ def test_render_report_creeping():
     s = render_report(nat, lim, _mk_index())
     assert "缓慢累积" in s           # 趋势定性
     assert "恐慌蔓延" not in s       # 不误判为加速
-    assert "不追买创业板" in s or "防御端" in s  # 风格裂差指引
+    assert "防御端" in s             # 风格裂差指引
+
+
+# --------------------------------------------------------------------------- #
+# 终极打磨版: 四优化点回归
+# --------------------------------------------------------------------------- #
+def test_no_systemic_crisis_wording():
+    """第1点: 全报告不再出现「系统性流动性风险/恐慌蔓延」等过度恐慌措辞。"""
+    nat = _nat("extreme"); nat["label"] = "🚨 大资金异动（疑似护盘，待确认）"
+    lim = _lim(zt=65, dt=16, dz=8, dd=3, trend_dt="worsening")
+    lim["zb"] = 38; lim["max_lb"] = 5
+    lim["themes"] = [("化学制品", 4)]
+    s = render_report(nat, lim, _mk_index())
+    assert "系统性流动性风险" not in s
+    assert "恐慌蔓延" not in s
+    assert "恐慌踩踏" not in s
+    assert "弱势阴跌" in s          # 降级后的趋势定性
+
+
+def test_etf_stock_split():
+    """第2点: ETF端(试错)与个股端(管住手)拆分为明确动作。"""
+    nat = _nat("extreme"); nat["label"] = "🚨 大资金异动（疑似护盘，待确认）"
+    lim = _lim(zt=65, dt=16, dz=8, dd=3, trend_dt="creeping")
+    lim["zb"] = 38; lim["max_lb"] = 5
+    lim["themes"] = [("化学制品", 4)]
+    s = render_report(nat, lim, _mk_index())
+    assert "ETF端" in s
+    assert "个股端" in s
+    assert "金字塔" in s or "网格" in s   # 明确买入方式
+
+
+def test_theme_defensive_tag():
+    """第3点: 普跌环境下主线题材标注「避险方向」+ 高切低定性。"""
+    nat = _nat("extreme"); nat["label"] = "🚨 大资金异动（疑似护盘，待确认）"
+    lim = _lim(zt=65, dt=16, dz=8, dd=3, trend_dt="creeping")
+    lim["zb"] = 38; lim["max_lb"] = 5
+    lim["themes"] = [("化学制品", 4), ("汽车零部", 4), ("小金属", 4)]
+    s = render_report(nat, lim, _mk_index())
+    assert "避险方向" in s
+    assert "高切低" in s
+
+
+def test_after_close_vs_intraday():
+    """第4点: 盘后版给「明日计划」, 盘中版给「尾盘盯盘」。"""
+    from tools.market_sentiment import _is_after_close
+    from datetime import datetime
+    assert _is_after_close(datetime(2026, 12, 1, 15, 41)) is True
+    assert _is_after_close(datetime(2026, 12, 1, 14, 30)) is False
