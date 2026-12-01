@@ -254,7 +254,7 @@ def test_etf_stock_split():
     s = render_report(nat, lim, _mk_index())
     assert "ETF端" in s
     assert "个股端" in s
-    assert "金字塔" in s or "网格" in s   # 明确买入方式
+    assert "分2-3批轻仓" in s or "分批" in s   # 傻瓜化买入方式(替代金字塔/网格术语)
 
 
 def test_theme_defensive_tag():

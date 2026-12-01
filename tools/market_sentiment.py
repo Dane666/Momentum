@@ -451,10 +451,19 @@ def _stock_guidance(limit: Dict, quad: Dict) -> str:
 
 
 def _watch_plan(limit: Dict, after_close: bool) -> str:
-    """盯盘预警(第4点: 盘后给明日计划, 盘中给尾盘/当前盯盘)。"""
-    prefix = "明日盯盘" if after_close else "尾盘盯盘"
-    return (f"{prefix}预警: 若{('明日开盘' if after_close else '后续半小时')}"
-            f"跌停迅速增至20家以上, 放弃买入; 若沪指跌破今日低点, ETF多单止损。")
+    """盯盘预警(第4点+微调: 既设防守底线, 也设进攻信号)。
+
+    微调口径(加多头条件): 不只要「防跌」, 还要「抓右侧」——
+      - 防守底线: 跌停增至20家以上 或 沪指跌破今日低点 → 放弃买入/止损;
+      - 进攻信号: 跌停骤降至10家以内 且 指数翻红 → 托底成功, 可加仓防御ETF。
+    """
+    if after_close:
+        return ("明日盯盘预警: 🔴 防守底线——若明日开盘跌停迅速增至20家以上, "
+                "或沪指跌破今日低点, 放弃买入并止损; 🟢 进攻信号——若跌停骤降至"
+                "10家以内且指数翻红, 说明托底成功, 可寻机加仓防御ETF。")
+    return ("尾盘盯盘预警: 🔴 防守底线——若后续半小时跌停迅速增至20家以上, "
+            "或沪指跌破今日低点, 放弃买入并止损; 🟢 进攻信号——若跌停骤降至"
+            "10家以内且指数翻红, 说明托底成功, 可寻机加仓防御ETF。")
 
 
 def _theme_guidance(limit: Dict) -> str:
@@ -500,23 +509,25 @@ def _amount_line(index: Dict) -> str:
 def _etf_guidance(index: Dict, national: Dict) -> str:
     """ETF 操作指引(方向3+第2点: 告诉用户「买哪个方向、怎么买」)。
 
-    明确「网格/金字塔分批」vs「一次性买入」:
-      - 托底往往多次才成功 → 抄底用金字塔轻仓分批/网格, 严设止损
-      - 风格裂差决定买防御端(上证50/沪深300)还是进攻端(创业板/科创)
+    微调口径(傻瓜化): 去掉「金字塔/网格」量化术语, 翻译成大白话——
+      「分2-3批轻仓买入, 单只ETF总仓位不超过X%, 切忌一把梭」。
     """
     national_on = national.get("level") in ("extreme", "normal")
     gap = style_gap(index)
     if not national_on:
         return "无大资金异动, 不追买宽基, 等待明确护盘信号。"
     if gap is None:
-        return "可金字塔轻仓分批试探宽基(方向不明), 严设止损。"
+        return ("方向不明, 若参与请分2-3批轻仓买入(单只ETF总仓位不超过10%), "
+                "切忌一把梭, 严设止损。")
     if gap >= STYLE_GAP_DEFENSIVE:
         return ("只买防御端(沪深300/上证50), 绝不碰创业板/科创等今日领跌的成长类ETF。"
-                "抄底用金字塔轻仓分批/网格(托底往往多次才成功), 跌破今日低点止损。")
+                "若明日急跌企稳, 可分2-3批轻仓买入, 单只ETF总仓位不超过10%, "
+                "切忌一把梭, 跌破今日低点坚决止损。")
     if gap <= STYLE_GAP_OFFENSIVE:
         return ("成长强于防御: 可跟随买创业板/科创类ETF, 但已大跌需防惯性, "
-                "金字塔分批, 勿一次性满仓。")
-    return "风格均衡: 宽基方向不明, 若参与用网格策略轻仓试错, 勿一次性买入。"
+                "分2-3批轻仓(单只不超过10%), 切忌一次性满仓。")
+    return ("风格均衡: 宽基方向不明, 若参与请分2-3批轻仓试错(单只不超过10%), "
+            "切忌一把梭。")
 
 
 def _risk_line(index: Dict, limit: Dict, national: Dict, is_after_close: bool) -> str:
@@ -552,28 +563,49 @@ def _delta_s(v: Optional[int]) -> str:
 def _trend_line(limit: Dict) -> str:
     """把趋势斜率字段转成中文趋势定性(变化方向比绝对值更重要)。
 
-    第1点口径: 恐慌措辞降级——「跌停加速↑(恐慌蔓延)」改为「弱势阴跌, 局部
-    风险释放」, 避免在真正的底部割肉。worsening/creeping 同属弱势阴跌环境,
-    仅在真·加速(worsening)时额外提示「加速」。
+    微调口径(消除小矛盾):
+      - 去掉「↑/↓」盘中动态符号(盘后复盘版下今天已收盘, 动态箭头无意义);
+      - 不再在括号里写「跌停加速/缓慢累积」(与「弱势阴跌」定性有轻微冲突),
+        改为用「跌停数是否尾盘收敛」「涨停数是否午后回升」的客观陈述。
     """
     t_dt = limit.get("trend_dt")
     t_zt = limit.get("trend_zt")
+    dt = limit.get("dt", 0)
+
+    # 主判词: 弱势阴跌(恐慌措辞已降级) / 跌停收敛 / 跌停拐头
+    if t_dt == "worsening":
+        main = "弱势阴跌, 局部风险释放"
+    elif t_dt == "creeping":
+        main = "弱势阴跌, 局部风险释放"
+    elif t_dt == "turning":
+        main = "跌停拐头, 踩踏停止"
+    elif t_dt == "converging":
+        main = "跌停收敛, 情绪修复"
+    else:
+        main = ""
+
+    # 客观细节陈述(替代盘中动态箭头)
+    detail = []
+    if dt > 0:
+        # 跌停绝对水平: 高/低 分档描述尾盘收敛状态
+        if t_dt in ("turning", "converging"):
+            detail.append(f"跌停数尾盘已收敛({dt}家)")
+        elif t_dt == "worsening":
+            detail.append(f"跌停数尾盘仍在增加({dt}家)")
+        elif t_dt == "creeping":
+            detail.append(f"跌停数尾盘未收敛({dt}家)")
+        else:
+            detail.append(f"跌停 {dt}家")
+    if t_zt in ("surging", "repairing"):
+        detail.append("涨停数午后小幅回升")
+    elif t_zt == "fading":
+        detail.append("涨停数午后转弱")
+
     parts = []
-    dt_map = {
-        "converging": "跌停收敛↓(情绪修复)",
-        "worsening": "弱势阴跌, 局部风险释放(跌停加速)",
-        "turning": "跌停拐头↓(踩踏停止)",
-        "creeping": "弱势阴跌, 局部风险释放(缓慢累积)",
-    }
-    zt_map = {
-        "surging": "涨停跳增↑(情绪修复)",
-        "repairing": "涨停回升↑",
-        "fading": "涨停转弱↓",
-    }
-    if t_dt in dt_map:
-        parts.append(dt_map[t_dt])
-    if t_zt in zt_map:
-        parts.append(zt_map[t_zt])
+    if main:
+        parts.append(main)
+    if detail:
+        parts.append(" | ".join(detail))
     return " | ".join(parts) if parts else ""
 
 
