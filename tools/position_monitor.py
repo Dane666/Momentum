@@ -274,3 +274,16 @@ def run():
                     brief['zt'], brief['dt'], brief['heat'])
     except Exception as e:
         logger.warning("[Monitor] 涨跌停简报生成失败(跳过): %s", e)
+
+    # ---- 国家队护盘信号监控(核心宽基 ETF 放量/溢价/脉冲) ----
+    # 与市场热度分条推送: 各自独立标题, 聚焦不同维度, 避免单条过长。
+    try:
+        from momentum.tools.national_team_monitor import scan as scan_etf, render_brief as render_etf
+        etf_res = scan_etf()
+        if etf_res:
+            notify("🛡️ 国家队护盘", render_etf(etf_res))
+            n_alert = sum(1 for r in etf_res if r["signals"])
+            logger.info("[Monitor] 国家队护盘: %d/%d 只 ETF 异动",
+                        n_alert, len(etf_res))
+    except Exception as e:
+        logger.warning("[Monitor] 国家队护盘监控失败(跳过): %s", e)
