@@ -384,8 +384,9 @@ def score_linkage(results: List[dict]) -> Dict:
 
     if n_active >= 5:
         level = "extreme"
-        label = "🚨 极度异常（高置信度护盘）"
-        note = "多只核心宽基同步异动，国家队大概率出手托底"
+        label = "🚨 大资金异动（疑似护盘，待确认）"
+        note = ("多只核心宽基同步异动，但实时申赎数据已停发，无法确认为国家队行为，"
+                "脉冲中可能混入套利/量化噪音")
     elif n_active >= 2:
         level = "normal"
         label = "⚠️ 一般异动（局部资金异动）"

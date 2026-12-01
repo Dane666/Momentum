@@ -159,20 +159,30 @@ def top_limit_stocks(pool: List[dict], top_n: int = 6) -> List[dict]:
 
 
 # --------------------------------------------------------------------------- #
-# 快照持久化: 相邻两次运行对比增减
+# 快照持久化: 存最近 N 次运行(用于趋势斜率/拐点识别)
 # --------------------------------------------------------------------------- #
-def _load_snapshot() -> Optional[dict]:
+SNAPSHOT_KEEP = 3  # 保留最近 3 次快照(本次+前2次), 用于算"增量在扩大还是收窄"
+
+
+def _load_snapshots() -> List[dict]:
+    """读取快照历史列表(升序, 最旧在前)。兼容旧版单次快照 dict 结构。"""
     try:
-        return json.loads(Path(SNAPSHOT_FILE).read_text(encoding="utf-8"))
+        raw = json.loads(Path(SNAPSHOT_FILE).read_text(encoding="utf-8"))
     except Exception:
-        return None
+        return []
+    if isinstance(raw, list):
+        return raw
+    # 兼容旧版: 单次 dict → 包成单元素列表
+    if isinstance(raw, dict) and raw.get("zt") is not None:
+        return [raw]
+    return []
 
 
-def _save_snapshot(snap: dict):
+def _save_snapshots(history: List[dict]):
     try:
         Path(SNAPSHOT_FILE).parent.mkdir(parents=True, exist_ok=True)
         Path(SNAPSHOT_FILE).write_text(
-            json.dumps(snap, ensure_ascii=False, indent=2), encoding="utf-8")
+            json.dumps(history, ensure_ascii=False, indent=2), encoding="utf-8")
     except Exception as e:
         logger.warning("[limit_board] save snapshot error: %s", e)
 
@@ -194,11 +204,67 @@ def _delta_str(delta: Optional[int]) -> str:
     return "→ 0 (持平)"
 
 
-def build_brief() -> Dict:
-    """构建市场热度简报数据(抓取 + 聚合 + 增减对比 + 写快照)。
+# ---- 趋势斜率(拐点识别) ----
+def trend_dt(history: List[dict], cur_dt: int) -> Optional[str]:
+    """跌停家数趋势: 基于最近两次快照判断"恐慌收敛/加剧/拐头"。
 
-    返回 dict: {zt, dt, zb, delta_zt, delta_dt, delta_zb, heat, heat_note,
-               themes, max_lb, max_lb_n, leaders, prev_zt, prev_dt, prev_zb, ts}
+    需要本次 + 至少前 1 次(共2个样本)才能算增量方向;
+    有前 2 次(共3样本)时算二阶差分(增量在扩大还是收窄)。
+    返回 'converging'(收敛) | 'worsening'(加剧) | 'turning'(拐头向下) | None。
+    """
+    if not history:
+        return None
+    prev_dt = history[-1].get("dt")
+    if prev_dt is None:
+        return None
+    cur_delta = cur_dt - prev_dt
+    # 单次增量方向
+    if cur_delta < 0:
+        # 跌停在减少, 且降幅明显(>30%) → 恐慌收敛
+        if prev_dt > 0 and abs(cur_delta) / prev_dt >= 0.30:
+            return "converging"
+    if cur_delta > 0:
+        return "worsening"
+    # 二阶差分: 判断增量是否在收窄(拐头)
+    if len(history) >= 2:
+        prev2_dt = history[-2].get("dt")
+        if prev2_dt is not None:
+            prev_delta = prev_dt - prev2_dt
+            # 上次在增、本次转减 → 拐头向下
+            if prev_delta > 0 and cur_delta < 0:
+                return "turning"
+            # 上次在增、本次增幅收窄 → 收敛
+            if prev_delta > 0 and cur_delta >= 0 and cur_delta < prev_delta:
+                return "converging"
+    return None
+
+
+def trend_zt(history: List[dict], cur_zt: int) -> Optional[str]:
+    """涨停家数趋势: 判断"情绪修复/情绪转弱"。
+
+    返回 'repairing'(修复) | 'fading'(转弱) | 'surging'(跳增) | None。
+    """
+    if not history:
+        return None
+    prev_zt = history[-1].get("zt")
+    if prev_zt is None:
+        return None
+    cur_delta = cur_zt - prev_zt
+    if cur_delta >= 20:
+        return "surging"       # 半小时涨停跳增 ≥20 家 → 情绪修复中
+    if cur_delta >= 5:
+        return "repairing"
+    if cur_delta <= -10:
+        return "fading"
+    return None
+
+
+def build_brief() -> Dict:
+    """构建市场热度简报数据(抓取 + 聚合 + 增减对比 + 趋势斜率 + 写快照)。
+
+    返回 dict: {zt, dt, zb, delta_zt, delta_dt, delta_zb, trend_dt, trend_zt,
+               heat, heat_note, themes, max_lb, max_lb_n, leaders,
+               prev_zt, prev_dt, prev_zb, ts}
     """
     _disable_proxy()
     now = datetime.now()
@@ -208,7 +274,8 @@ def build_brief() -> Dict:
     dt = fetch_dt_count()
     zb = fetch_zb_count()
 
-    prev = _load_snapshot()
+    history = _load_snapshots()
+    prev = history[-1] if history else None
     prev_zt = prev.get("zt") if prev else None
     prev_dt = prev.get("dt") if prev else None
     prev_zb = prev.get("zb") if prev else None
@@ -218,17 +285,23 @@ def build_brief() -> Dict:
     max_lb, max_lb_n = max_lianban(pool)
     leaders = top_limit_stocks(pool)
 
-    # 写快照(供下次对比)
-    _save_snapshot({
+    # 趋势斜率(拐点识别)
+    t_dt = trend_dt(history, dt)
+    t_zt = trend_zt(history, zt)
+
+    # 写快照历史(本次追加, 保留最近 N 次)
+    history.append({
         "zt": zt, "dt": dt, "zb": zb, "ts": ts,
         "heat": heat,
         "max_lb": max_lb,
     })
+    _save_snapshots(history[-SNAPSHOT_KEEP:])
 
     return {
         "zt": zt, "dt": dt, "zb": zb,
         "delta_zt": _delta(zt, prev_zt), "delta_dt": _delta(dt, prev_dt),
         "delta_zb": _delta(zb, prev_zb),
+        "trend_dt": t_dt, "trend_zt": t_zt,
         "prev_zt": prev_zt, "prev_dt": prev_dt, "prev_zb": prev_zb,
         "heat": heat, "heat_note": heat_note,
         "themes": themes,

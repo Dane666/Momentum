@@ -46,6 +46,22 @@ def test_sentiment_first_run():
     assert _sentiment_state(20, 60, None, None) == "cold"
 
 
+def test_sentiment_turning_overrides_absolute():
+    """拐点优先于数量: 跌停拐头向下, 即使绝对数仍高也判回暖而非恶化。"""
+    # 跌停总数 45(仍高), 但趋势拐头向下 + 涨停修复
+    assert _sentiment_state(50, 45, 3, -2, "turning", "repairing") == "warm"
+
+
+def test_sentiment_converging():
+    """恐慌收敛: 跌停降幅>30%, 即使绝对数>10也回暖。"""
+    assert _sentiment_state(50, 20, 5, -8, "converging", None) == "warm"
+
+
+def test_sentiment_surging_hot():
+    """涨停跳增(情绪修复) + 跌停不增 → hot。"""
+    assert _sentiment_state(70, 8, 25, 0, None, "surging") == "hot"
+
+
 # --------------------------------------------------------------------------- #
 # 四象限分类
 # --------------------------------------------------------------------------- #
@@ -117,10 +133,10 @@ def test_anomaly_climax():
 
 
 def test_anomaly_hupan_alert():
-    """护盘警报: ≥3 只 ETF 同步脉冲。"""
+    """大资金异动警报: ≥3 只 ETF 同步脉冲。"""
     nat = _nat("extreme"); nat["n_pulse_etf"] = 4
     w = detect_anomalies(nat, _lim())
-    assert any("护盘警报" in x for x in w)
+    assert any("大资金异动" in x for x in w)
 
 
 def test_anomaly_none():

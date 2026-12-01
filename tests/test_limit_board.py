@@ -4,7 +4,7 @@ import pytest
 
 from tools.limit_board import (
     aggregate_theme, heat_level, max_lianban, top_limit_stocks,
-    _delta, _delta_str,
+    _delta, _delta_str, trend_dt, trend_zt,
 )
 
 
@@ -72,3 +72,41 @@ def test_delta_str():
     assert "减少" in _delta_str(-3)
     assert "持平" in _delta_str(0)
     assert "无对比" in _delta_str(None)
+
+
+# --------------------------------------------------------------------------- #
+# 趋势斜率(拐点识别)
+# --------------------------------------------------------------------------- #
+def test_trend_dt_converging():
+    """跌停降幅>30% → 恐慌收敛。"""
+    hist = [{"zt": 40, "dt": 20, "zb": 5}]
+    assert trend_dt(hist, 10) == "converging"   # (10-20)/20 = -50%
+
+
+def test_trend_dt_worsening():
+    """跌停增加 → 加剧。"""
+    hist = [{"zt": 40, "dt": 10, "zb": 5}]
+    assert trend_dt(hist, 20) == "worsening"
+
+
+def test_trend_dt_turning():
+    """上次在增、本次转减 → 拐头向下。"""
+    hist = [{"zt": 40, "dt": 5, "zb": 3},
+            {"zt": 40, "dt": 15, "zb": 8}]   # 上次 +10
+    assert trend_dt(hist, 12) == "turning"    # 本次 -3
+
+
+def test_trend_dt_no_history():
+    assert trend_dt([], 10) is None
+
+
+def test_trend_zt_surging():
+    """涨停半小时跳增 ≥20 → 情绪修复。"""
+    hist = [{"zt": 40, "dt": 10, "zb": 5}]
+    assert trend_zt(hist, 65) == "surging"
+
+
+def test_trend_zt_fading():
+    """涨停转弱 ≤-10 → fading。"""
+    hist = [{"zt": 60, "dt": 10, "zb": 5}]
+    assert trend_zt(hist, 40) == "fading"
