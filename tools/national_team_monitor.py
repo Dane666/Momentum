@@ -231,10 +231,12 @@ def detect_pulse(minute: List[Tuple[int, float, float]]) -> Dict:
 
     剔除开盘前 PULSE_SKIP_MIN 分钟(集合竞价+首分钟自然放量), 只捕捉
     盘中/尾盘的"突然放量", 这才是护盘托底的典型盘口特征。
-    返回 {pulse, max_ratio, pulse_count, peak_time}
+    返回 {pulse, max_ratio, pulse_count, peak_time, tail_pulse}
+      tail_pulse: 峰值是否出现在尾盘 14:30 之后(护盘意义最高)。
     """
     if len(minute) < 2:
-        return {"pulse": False, "max_ratio": 0.0, "pulse_count": 0, "peak_time": ""}
+        return {"pulse": False, "max_ratio": 0.0, "pulse_count": 0,
+                "peak_time": "", "tail_pulse": False}
     # 相邻累计量相减 = 单分钟量
     per_min = []
     for i in range(1, len(minute)):
@@ -242,20 +244,27 @@ def detect_pulse(minute: List[Tuple[int, float, float]]) -> Dict:
         if dv > 0:
             per_min.append((minute[i][0], dv))
     if len(per_min) <= PULSE_SKIP_MIN:
-        return {"pulse": False, "max_ratio": 0.0, "pulse_count": 0, "peak_time": ""}
+        return {"pulse": False, "max_ratio": 0.0, "pulse_count": 0,
+                "peak_time": "", "tail_pulse": False}
     # 剔除开盘前 N 分钟(自然放量)
     per_min = per_min[PULSE_SKIP_MIN:]
     if not per_min:
-        return {"pulse": False, "max_ratio": 0.0, "pulse_count": 0, "peak_time": ""}
+        return {"pulse": False, "max_ratio": 0.0, "pulse_count": 0,
+                "peak_time": "", "tail_pulse": False}
     avg = sum(v for _, v in per_min) / len(per_min)
     if avg <= 0:
-        return {"pulse": False, "max_ratio": 0.0, "pulse_count": 0, "peak_time": ""}
+        return {"pulse": False, "max_ratio": 0.0, "pulse_count": 0,
+                "peak_time": "", "tail_pulse": False}
     max_v, max_t = 0.0, ""
     pulse_count = 0
+    tail_pulse = False
     for t, v in per_min:
         ratio = v / avg
         if ratio >= PULSE_MULT:
             pulse_count += 1
+            # 14:30 之后(>= "1430")的脉冲 → 尾盘护盘, 意义最高
+            if str(t) >= "1430":
+                tail_pulse = True
         if v > max_v:
             max_v, max_t = v, t
     return {
@@ -263,6 +272,7 @@ def detect_pulse(minute: List[Tuple[int, float, float]]) -> Dict:
         "max_ratio": round(max_v / avg, 2),
         "pulse_count": pulse_count,
         "peak_time": max_t,
+        "tail_pulse": tail_pulse,
     }
 
 
@@ -270,23 +280,28 @@ def detect_pulse(minute: List[Tuple[int, float, float]]) -> Dict:
 # 4) 信号合成
 # --------------------------------------------------------------------------- #
 def evaluate_one(code: str, rt: dict, kl: List[list], minute: List[Tuple]) -> dict:
-    """对单只 ETF 综合评估, 输出信号列表。"""
+    """对单只 ETF 综合评估, 输出信号列表 + 梯队分类。
+
+    量比为主信号(腾讯标准量比, 已时间归一化); 20日均量比仅作内部共振判定,
+    不再单独展示(避免与量比冗余)。
+    """
     signals = []
     vol_ratio = rt.get("vol_ratio", 0.0)
     premium = rt.get("premium", 0.0)
     today_vol = rt.get("vol", 0.0)
 
-    # 信号1: 量比异常放大 (腾讯量比 或 20日均量比)
+    # 20日均量比 + 60日价格分位(内部判定用, 不外显)
     vol20_ratio, price_pos = calc_daily_metrics(kl, today_vol)
+
+    # 信号1: 量比异常放大(主信号)
     if vol_ratio >= VOL_RATIO_HI:
         signals.append(f"量比{vol_ratio:.1f}x")
-    if vol20_ratio is not None and vol20_ratio >= VOL20_RATIO_HI:
-        signals.append(f"20日均量{vol20_ratio:.1f}x")
 
-    # 信号2: 护盘脉冲(参考信号, 噪声较大, 阈值严格)
+    # 信号2: 护盘脉冲(含尾盘标记)
     pulse = detect_pulse(minute)
     if pulse["pulse"]:
-        signals.append(f"脉冲{pulse['pulse_count']}次(峰值{pulse['max_ratio']:.0f}x)")
+        star = "★" if pulse["tail_pulse"] else ""
+        signals.append(f"脉冲{pulse['pulse_count']}次(峰值{pulse['max_ratio']:.0f}x){star}")
 
     # 信号3: 溢价率
     if premium >= PREMIUM_HI:
@@ -294,17 +309,24 @@ def evaluate_one(code: str, rt: dict, kl: List[list], minute: List[Tuple]) -> di
     elif premium <= PREMIUM_LO:
         signals.append(f"折价{premium:.2f}%")
 
-    # 信号4/5: 共振判定
+    # 信号4/5: 共振判定(低位 + 放量 + 溢价方向)
     resonance = ""
     if price_pos is not None:
         is_low = price_pos <= LOW_POS_PCT
         inflow = (vol20_ratio is not None and vol20_ratio >= 1.5) and premium >= 0
         if is_low and inflow:
             resonance = "🟢 机会共振(低位+放量+净流入)"
-            signals.append("低位吸筹")
         elif (not is_low) and (vol20_ratio is not None and vol20_ratio >= 2.0) \
                 and premium < 0:
             resonance = "🔴 风险共振(高位+放量+折价)"
+
+    # 梯队分类: 主攻(量比≥5) / 托底(量比2~5 或 脉冲) / 按兵不动(量比<2)
+    if vol_ratio >= 5.0:
+        tier = "主攻方向"
+    elif vol_ratio >= 2.0 or pulse["pulse"]:
+        tier = "托底方向"
+    else:
+        tier = "按兵不动"
 
     return {
         "code": code,
@@ -317,6 +339,7 @@ def evaluate_one(code: str, rt: dict, kl: List[list], minute: List[Tuple]) -> di
         "pulse": pulse,
         "signals": signals,
         "resonance": resonance,
+        "tier": tier,
     }
 
 
@@ -337,7 +360,77 @@ def scan() -> List[dict]:
 
 
 # --------------------------------------------------------------------------- #
-# 5) 简报渲染
+# 5) 联动评分 + 综合结论
+# --------------------------------------------------------------------------- #
+def score_linkage(results: List[dict]) -> Dict:
+    """联动评分: 统计同时出现"强异动"(量比≥3 或 脉冲)的 ETF 数量, 判定综合信号。
+
+    国家队护盘是"集团作战", 单只 ETF 放量是噪音, 多只同步异动才是信号。
+    返回 {level, label, n_active, n_total, note}
+      level: 'extreme' | 'normal' | 'calm'
+    """
+    n_total = len(results)
+    if n_total == 0:
+        return {"level": "calm", "label": "无数据", "n_active": 0,
+                "n_total": 0, "note": ""}
+
+    # 强异动: 量比≥3 或 出现脉冲(峰值≥6x)
+    active = [r for r in results
+              if r["vol_ratio"] >= 3.0 or r["pulse"]["pulse"]]
+    n_active = len(active)
+
+    if n_active >= 5:
+        level = "extreme"
+        label = "🚨 极度异常（高置信度护盘）"
+        note = "多只核心宽基同步异动，国家队大概率出手托底"
+    elif n_active >= 2:
+        level = "normal"
+        label = "⚠️ 一般异动（局部资金异动）"
+        note = "个别 ETF 放量，尚不构成集团护盘，需持续观察"
+    else:
+        level = "calm"
+        label = "✅ 平稳（无护盘迹象）"
+        note = "核心宽基交投平稳，未捕捉到集中护盘动作"
+    return {"level": level, "label": label, "n_active": n_active,
+            "n_total": n_total, "note": note}
+
+
+def _pos_desc(price_pos: Optional[float]) -> str:
+    """把 60 日价格分位转成中文描述(底部/中低位/中高位/顶部)。"""
+    if price_pos is None:
+        return "未知"
+    if price_pos <= 0.30:
+        return f"底部区间（分位{price_pos:.1f}）"
+    if price_pos <= 0.45:
+        return f"中低位（分位{price_pos:.1f}）"
+    if price_pos <= 0.60:
+        return f"中高位（分位{price_pos:.1f}）"
+    return f"顶部区间（分位{price_pos:.1f}）"
+
+
+def _premium_desc(results: List[dict]) -> str:
+    """整体溢价/折价描述: 多数 ETF 折价=护盘资金买、散户卖(左侧托底)。"""
+    prem = [r["premium"] for r in results]
+    n_disc = sum(1 for p in prem if p <= PREMIUM_LO)       # 明显折价
+    n_prem = sum(1 for p in prem if p >= PREMIUM_HI)       # 明显溢价
+    if n_disc >= len(prem) * 0.5:
+        return ("多数 ETF 折价（护盘资金在买，但散户/机构在卖），"
+                "典型「左侧托底」特征")
+    if n_prem >= 2:
+        return "部分 ETF 正溢价（资金顶价买入，承接意愿强）"
+    return "溢价率中性，多空相对平衡"
+
+
+def classify_tiers(results: List[dict]) -> Dict[str, List[dict]]:
+    """按梯队分组: 主攻方向 / 托底方向 / 按兵不动。"""
+    tiers: Dict[str, List[dict]] = {"主攻方向": [], "托底方向": [], "按兵不动": []}
+    for r in results:
+        tiers.setdefault(r["tier"], []).append(r)
+    return tiers
+
+
+# --------------------------------------------------------------------------- #
+# 6) 简报渲染 (结论 → 理由 → 动作)
 # --------------------------------------------------------------------------- #
 def _fmt_ratio(v: Optional[float], nd: int = 1) -> str:
     if v is None:
@@ -346,34 +439,85 @@ def _fmt_ratio(v: Optional[float], nd: int = 1) -> str:
 
 
 def render_brief(results: List[dict]) -> str:
-    """渲染国家队护盘信号简报。"""
+    """渲染「破案报告」式护盘简报: 先说结论 → 再给理由 → 最后给动作。"""
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
-    lines = [f"🛡️ 国家队护盘监控 | {now}", "─" * 40]
+    lines = [f"🛡️ 护盘异动监控 | {now}", "─" * 40]
 
     if not results:
         return "\n".join(lines + ["(暂无数据)"])
 
-    # 汇总: 有多少只触发信号
-    alerted = [r for r in results if r["signals"]]
-    if alerted:
-        lines.append(f"⚠️ {len(alerted)}/{len(results)} 只 ETF 出现异动信号:")
-        for r in alerted:
-            sig = " ".join(r["signals"])
-            lines.append(f"  {r['name']}({r['code']})  {sig}")
-            if r["resonance"]:
-                lines.append(f"      {r['resonance']}")
-    else:
-        lines.append("✅ 无显著异动, 核心宽基 ETF 交投平稳")
+    link = score_linkage(results)
+    tiers = classify_tiers(results)
 
-    # 明细表(全部 ETF 关键指标)
-    lines.append("\n📋 核心宽基 ETF 一览:")
-    lines.append(f"  {'名称':<16}{'量比':>6}{'20日均量比':>9}{'溢价率':>8}{'60日分位':>8}")
-    for r in results:
-        lines.append(
-            f"  {r['name']:<16}{_fmt_ratio(r['vol_ratio']):>6}"
-            f"{_fmt_ratio(r['vol20_ratio']):>9}"
-            f"{_fmt_ratio(r['premium'], 2):>8}"
-            f"{_fmt_ratio(r['price_pos']):>8}")
+    # 中位数价格分位(代表大盘整体位置)
+    pos_vals = [r["price_pos"] for r in results if r["price_pos"] is not None]
+    median_pos = sorted(pos_vals)[len(pos_vals) // 2] if pos_vals else None
+
+    # ---- 一、结论 ----
+    lines.append(link["label"])
+    lines.append(f"联动判定：{link['n_active']}/{link['n_total']} 只 ETF 同步异动")
+
+    # ---- 二、理由(全景分析) ----
+    lines.append("\n📊 全景分析")
+    # 整体位置(底层逻辑: 分位 vs 盘面)
+    if median_pos is not None:
+        pos_s = _pos_desc(median_pos)
+        logic = ("具备护盘逻辑" if median_pos <= 0.45
+                 else "高位，护盘必要性较低")
+        lines.append(f"整体位置：近60日 {pos_s}，{logic}。")
+    # 买入特征(脉冲)
+    pulse_etfs = [r for r in results if r["pulse"]["pulse"]]
+    if pulse_etfs:
+        names = "、".join(r["name"].split("·")[0] for r in pulse_etfs[:4])
+        lines.append(f"买入特征：瞬时扫货。{len(pulse_etfs)} 只 ETF 出现单分钟 6-10 倍量脉冲"
+                     f"（{names}）。")
+    else:
+        lines.append("买入特征：未见明显瞬时脉冲，交投以常规为主。")
+    # 市场承接(溢价/折价)
+    lines.append(f"市场承接：{_premium_desc(results)}。")
+
+    # ---- 三、重点标的(梯队, 剔除噪音) ----
+    lines.append("\n🎯 重点标的（按梯队）")
+    tier_emoji = {"主攻方向": "🔥", "托底方向": "🛡", "按兵不动": "⏸️"}
+    for tier in ("主攻方向", "托底方向", "按兵不动"):
+        group = tiers.get(tier, [])
+        if not group:
+            continue
+        lines.append(f"{tier_emoji[tier]} {tier}：")
+        for r in group:
+            feat = []
+            if r["vol_ratio"] >= 2.0:
+                feat.append(f"量比{r['vol_ratio']:.1f}x")
+            if r["pulse"]["pulse"]:
+                star = "★" if r["pulse"]["tail_pulse"] else ""
+                feat.append(f"脉冲{r['pulse']['pulse_count']}次{star}")
+            if r["premium"] <= PREMIUM_LO:
+                feat.append(f"折价{r['premium']:.2f}%")
+            elif r["premium"] >= PREMIUM_HI:
+                feat.append(f"溢价+{r['premium']:.2f}%")
+            feat_s = "、".join(feat) if feat else "常规"
+            lines.append(f"  {r['name']}({r['code']})  {feat_s}")
+
+    # ---- 四、操作建议(行动指引) ----
+    lines.append("\n💡 操作建议")
+    prem_s = _premium_desc(results)
+    if link["level"] == "extreme":
+        if prem_s.startswith("多数"):
+            lines.append("· 不盲目追高：折价严重=空头抛压大，勿立即满仓跟进。")
+        else:
+            lines.append("· 注意节奏：异动强烈但折价尚不明显，可小仓试探，勿追涨。")
+        lines.append("· 观察窗口：尾盘 30 分钟（14:30-15:00）脉冲若持续且折价收敛（变正），"
+                     "明日大概率惯性冲高，可考虑尾盘跟随。")
+    elif link["level"] == "normal":
+        lines.append("· 保持观察：仅局部异动，未确认集团护盘，等待更多 ETF 共振。")
+    else:
+        lines.append("· 无护盘迹象，按原策略执行，无需特别动作。")
+    lines.append("· 规避误区：护盘买 ETF ≠ 你的持仓股会涨，宽基托底只护指数，个股（尤其高位题材）不跟。")
+
+    # 尾盘提示
+    now_hm = datetime.now().strftime("%H%M")
+    if "1430" <= now_hm <= "1500":
+        lines.append("· ⏰ 当前处于尾盘 30 分钟窗口，脉冲的护盘意义最高，重点关注。")
     return "\n".join(lines)
 
 
