@@ -379,8 +379,11 @@ def render_report(national: Dict, limit: Dict, index: Optional[Dict] = None) -> 
 
     # ---- 三、核心定性(四象限结论) ----
     lines.append("\n🚨 核心定性")
-    lines.append(f"【{quad['label'].replace('🔴 ', '').replace('🟢 ', '')
-                   .replace('🟡 ', '').replace('⚫ ', '')}】{quad['reading']}")
+    _emoji = ("🔴", "🟢", "🟡", "⚫")
+    _clean_label = quad["label"]
+    for _e in _emoji:
+        _clean_label = _clean_label.replace(_e + " ", "").replace(_e, "")
+    lines.append(f"【{_clean_label}】{quad['reading']}")
 
     # ---- 四、操作指令(分级执行) ----
     lines.append("\n💡 操作指令")
