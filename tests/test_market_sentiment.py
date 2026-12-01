@@ -70,9 +70,10 @@ def _nat(level):
             "n_pulse_etf": 0}
 
 
-def _lim(zt=50, dt=20, dz=None, dd=None):
+def _lim(zt=50, dt=20, dz=None, dd=None, trend_dt=None, dt_accel=False):
     return {"zt": zt, "dt": dt, "delta_zt": dz, "delta_dt": dd,
-            "zb": 5, "delta_zb": None}
+            "zb": 5, "delta_zb": None,
+            "trend_dt": trend_dt, "dt_accel": dt_accel}
 
 
 def test_quadrant_resonance():
@@ -103,22 +104,36 @@ def test_quadrant_risk():
 # 猫腻预警
 # --------------------------------------------------------------------------- #
 def test_anomaly_panic():
-    """恐慌报警: 跌停增量>20 且总数>50。"""
+    """恐慌报警: 跌停加速 + 增量>20 且总数>50。"""
     w = detect_anomalies(_nat("calm"),
-                         _lim(dt=60, dd=25))
+                         _lim(dt=60, dd=25, trend_dt="worsening"))
     assert any("恐慌" in x for x in w)
 
 
+def test_anomaly_panic_creeping_no_alert():
+    """缓慢累积(非加速)不触发恐慌报警——避免缩量阴跌的假加速。"""
+    w = detect_anomalies(_nat("calm"),
+                         _lim(dt=60, dd=25, trend_dt="creeping"))
+    assert not any("恐慌" in x for x in w)
+
+
 def test_anomaly_fake_prosperity():
-    """虚假繁荣: 无 ETF 信号 + 跌停增加。"""
-    w = detect_anomalies(_nat("calm"), _lim(dt=30, dd=5))
+    """虚假繁荣: 无 ETF 信号 + 跌停加速。"""
+    w = detect_anomalies(_nat("calm"), _lim(dt=30, dd=5, trend_dt="worsening"))
     assert any("虚假繁荣" in x for x in w)
 
 
 def test_anomaly_invalid_hupan():
     """无效护盘: ETF 狂买 + 跌停加速。"""
-    w = detect_anomalies(_nat("extreme"), _lim(dt=40, dd=12))
+    w = detect_anomalies(_nat("extreme"), _lim(dt=40, dd=12, trend_dt="worsening"))
     assert any("无效护盘" in x for x in w)
+
+
+def test_anomaly_invalid_hupan_creeping_downgrade():
+    """缓慢累积时「无效护盘」降级为「托底遇阻(缓慢)」, 措辞不再恐慌。"""
+    w = detect_anomalies(_nat("extreme"), _lim(dt=40, dd=12, trend_dt="creeping"))
+    assert not any("无效护盘" in x for x in w)
+    assert any("托底遇阻" in x for x in w)
 
 
 def test_anomaly_climax():
@@ -149,14 +164,65 @@ def test_anomaly_none():
 # --------------------------------------------------------------------------- #
 # 渲染
 # --------------------------------------------------------------------------- #
+def _mk_index():
+    """构造实时指数样例(用户模板场景: 缩量阴跌 + 防御端托底)。"""
+    return {
+        "000001": {"name": "上证指数", "chg_pct": -0.52, "amount": 88729626},
+        "000300": {"name": "沪深300", "chg_pct": -0.78, "amount": 50762203},
+        "399006": {"name": "创业板指", "chg_pct": -2.88, "amount": 50398207},
+        "000688": {"name": "科创50", "chg_pct": -3.54, "amount": 11504550},
+        "000016": {"name": "上证50", "chg_pct": -0.32, "amount": 14415379},
+        "399001": {"name": "深证成指", "chg_pct": -1.37, "amount": 101226843},
+    }
+
+
 def test_render_report():
     nat = _nat("extreme"); nat["label"] = "🚨 极度异常"
-    lim = _lim(zt=65, dt=55, dz=8, dd=25)
+    lim = _lim(zt=65, dt=55, dz=8, dd=25, trend_dt="worsening")
     lim["zb"] = 15; lim["delta_zb"] = 12
     lim["max_lb"] = 5; lim["max_lb_n"] = 1
     lim["themes"] = [("化学制药", 6), ("软件开发", 3)]
-    s = render_report(nat, lim)
+    s = render_report(nat, lim, _mk_index())
     assert "市场情绪雷达" in s
     assert "背离" in s          # 四象限结论
+    assert "指数读数" in s       # 缺口一
+    assert "风格裂差" in s       # 缺口三
+    assert "成交额" in s         # 成交额字段
     assert "预警" in s          # 含猫腻预警
     assert "操作" in s
+
+
+def test_render_report_index_omitted():
+    """指数抓取失败时, 报告降级省略指数段, 不崩溃。"""
+    nat = _nat("extreme"); nat["label"] = "🚨 极度异常"
+    lim = _lim(zt=65, dt=55, dz=8, dd=25, trend_dt="worsening")
+    s = render_report(nat, lim, {})   # 空 index
+    assert "市场情绪雷达" in s
+    assert "指数读数" not in s        # 无指数则省略该段
+    assert "操作" in s
+
+
+def test_style_gap():
+    from tools.market_sentiment import style_gap, _style_gap_desc
+    idx = _mk_index()
+    # 上证50 -0.32% vs 创业板指 -2.88% → 裂差 +2.56% (防御强于成长)
+    assert round(style_gap(idx), 2) == 2.56
+    assert "防御强于成长" in _style_gap_desc(style_gap(idx))
+
+
+def test_style_gap_missing():
+    from tools.market_sentiment import style_gap
+    assert style_gap({}) is None
+    assert style_gap({"000016": {"chg_pct": -0.3}}) is None
+
+
+def test_render_report_creeping():
+    """缓慢累积(非加速)时, 报告用「缓慢累积」措辞而非「恐慌蔓延」。"""
+    nat = _nat("extreme"); nat["label"] = "🚨 大资金异动（疑似护盘，待确认）"
+    lim = _lim(zt=65, dt=16, dz=8, dd=3, trend_dt="creeping")
+    lim["dt_cum"] = 6; lim["dt_cum_slices"] = 3; lim["dt_accel"] = False
+    lim["zb"] = 25
+    s = render_report(nat, lim, _mk_index())
+    assert "缓慢累积" in s           # 趋势定性
+    assert "恐慌蔓延" not in s       # 不误判为加速
+    assert "不追买创业板" in s or "防御端" in s  # 风格裂差指引

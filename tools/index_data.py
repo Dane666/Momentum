@@ -21,11 +21,14 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import sqlite3
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
+
+logger = logging.getLogger("index_data")
 
 PROJ = Path(__file__).resolve().parent.parent
 CACHE_DIR = PROJ / 'data' / 'index_daily_cache'
@@ -104,6 +107,65 @@ def _fetch_index_tencent(code: str, count: int = 120,
         except Exception:
             continue
     return None
+
+
+# 实时指数监控清单(市场情绪雷达「指数读数 + 风格裂差」用)。
+# 代码 -> (腾讯前缀, 简称)。腾讯 qt.gtimg.cn 指数字段:
+#   p[2]=code p[1]=名称 p[3]=现价 p[4]=昨收 p[32]=涨跌幅% p[36]=成交量(手) p[37]=成交额(万元)
+REALTIME_INDEXES = {
+    "000001": ("sh", "上证指数"),
+    "000300": ("sh", "沪深300"),
+    "000016": ("sh", "上证50"),
+    "399006": ("sz", "创业板指"),
+    "000688": ("sh", "科创50"),
+    "399001": ("sz", "深证成指"),
+}
+
+
+def fetch_index_realtime(codes: Optional[List[str]] = None) -> Dict[str, dict]:
+    """批量抓取宽基指数实时行情(腾讯 qt.gtimg.cn, 盘中现价/涨跌幅/成交额)。
+
+    参数 codes: 指数代码列表, 默认取 REALTIME_INDEXES 全部。
+    返回 {code: {name, price, prev_close, chg_pct, amount, vol}}。
+    失败返回空 dict(调用方据此保守降级, 不静默填充)。
+    """
+    import urllib.request
+    if codes is None:
+        codes = list(REALTIME_INDEXES.keys())
+    out: Dict[str, dict] = {}
+    syms = [f"{REALTIME_INDEXES[c][0]}{c}" for c in codes if c in REALTIME_INDEXES]
+    if not syms:
+        return out
+    try:
+        req = urllib.request.Request(
+            "https://qt.gtimg.cn/q=" + ",".join(syms),
+            headers={"User-Agent": "Mozilla/5.0", "Referer": "https://gu.qq.com/"})
+        text = urllib.request.urlopen(req, timeout=15).read().decode("gbk", "replace")
+    except Exception as e:
+        logger.warning("[index_data] realtime fetch error: %s", e)
+        return out
+    for line in text.split("\n"):
+        if '="' not in line:
+            continue
+        body = line.split('="', 1)[1].rstrip('";\n ')
+        p = body.split("~")
+        if len(p) < 40:
+            continue
+        code = p[2].strip()
+        if code not in codes:
+            continue
+        try:
+            out[code] = {
+                "name": p[1].strip(),
+                "price": float(p[3]),
+                "prev_close": float(p[4]),
+                "chg_pct": float(p[32]),
+                "amount": float(p[37]),   # 成交额(万元)
+                "vol": float(p[36]),      # 成交量(手)
+            }
+        except (TypeError, ValueError):
+            continue
+    return out
 
 
 def fetch_index(code: str, count: int = 120) -> Optional[List[Tuple[str, float, float, float, float]]]:

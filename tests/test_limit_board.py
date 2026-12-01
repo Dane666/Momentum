@@ -4,7 +4,7 @@ import pytest
 
 from tools.limit_board import (
     aggregate_theme, heat_level, max_lianban, top_limit_stocks,
-    _delta, _delta_str, trend_dt, trend_zt,
+    _delta, _delta_str, trend_dt, trend_zt, trend_dt_detail,
 )
 
 
@@ -110,3 +110,44 @@ def test_trend_zt_fading():
     """涨停转弱 ≤-10 → fading。"""
     hist = [{"zt": 60, "dt": 10, "zb": 5}]
     assert trend_zt(hist, 40) == "fading"
+
+
+# --------------------------------------------------------------------------- #
+# 方向2: 拉长窗口, 区分「加速蔓延」与「缓慢累积」
+# --------------------------------------------------------------------------- #
+def test_trend_dt_creeping_slow_accumulation():
+    """缩量阴跌: 跌停 10→12→14→16 (每切片+2, 未加速) → 缓慢累积而非加速。"""
+    hist = [{"dt": 10}, {"dt": 12}, {"dt": 14}]
+    d = trend_dt_detail(hist, 16)
+    assert d["trend"] == "creeping"
+    assert d["accel"] is False
+    assert d["cum"] == 6          # 近3切片累计 +6
+    assert d["slices"] == 3
+
+
+def test_trend_dt_worsening_accel():
+    """真·加速: 跌停 10→12→16→22 (增量 +2→+4→+6) → 加速蔓延。"""
+    hist = [{"dt": 10}, {"dt": 12}, {"dt": 16}]
+    d = trend_dt_detail(hist, 22)
+    assert d["trend"] == "worsening"
+    assert d["accel"] is True
+    assert d["cum"] == 12
+
+
+def test_trend_dt_single_slice_small_creep():
+    """仅1个历史切片且增量很小(≤5) → 保守判缓慢累积(不误报加速)。"""
+    hist = [{"dt": 10}]
+    assert trend_dt(hist, 13) == "creeping"
+
+
+def test_trend_dt_single_slice_large_worsen():
+    """仅1个历史切片且增量较大(>5) → 加剧。"""
+    hist = [{"dt": 10}]
+    assert trend_dt(hist, 25) == "worsening"
+
+
+def test_trend_dt_detail_no_history():
+    d = trend_dt_detail([], 10)
+    assert d["trend"] is None
+    assert d["cum"] == 0
+    assert d["accel"] is False

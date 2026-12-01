@@ -161,7 +161,7 @@ def top_limit_stocks(pool: List[dict], top_n: int = 6) -> List[dict]:
 # --------------------------------------------------------------------------- #
 # 快照持久化: 存最近 N 次运行(用于趋势斜率/拐点识别)
 # --------------------------------------------------------------------------- #
-SNAPSHOT_KEEP = 3  # 保留最近 3 次快照(本次+前2次), 用于算"增量在扩大还是收窄"
+SNAPSHOT_KEEP = 4  # 保留最近 4 次快照(本次+前3次), 用于算"近3切片累计增量 + 加速与否"
 
 
 def _load_snapshots() -> List[dict]:
@@ -205,38 +205,82 @@ def _delta_str(delta: Optional[int]) -> str:
 
 
 # ---- 趋势斜率(拐点识别) ----
-def trend_dt(history: List[dict], cur_dt: int) -> Optional[str]:
-    """跌停家数趋势: 基于最近两次快照判断"恐慌收敛/加剧/拐头"。
+def trend_dt_detail(history: List[dict], cur_dt: int) -> Dict:
+    """跌停家数趋势的完整刻画(方向2: 拉长窗口, 区分「加速蔓延」与「缓慢累积」)。
 
-    需要本次 + 至少前 1 次(共2个样本)才能算增量方向;
-    有前 2 次(共3样本)时算二阶差分(增量在扩大还是收窄)。
-    返回 'converging'(收敛) | 'worsening'(加剧) | 'turning'(拐头向下) | None。
+    问题: 缩量阴跌下, 跌停可能 10→12→14→16 缓慢累积, 若只对比相邻两个
+    半小时切片, 每半小时增量 +2 会被误判为「跌停加速↑(恐慌蔓延)」, 产生假加速。
+    解法: 用最近 2~3 个切片算二阶差分(增量在扩大还是收窄), 并给出累计增量。
+
+    返回 dict:
+      trend : 'worsening'(加速蔓延) | 'creeping'(缓慢累积) | 'converging'(收敛)
+              | 'turning'(拐头向下) | None(无对比)
+      cum   : 近窗口跌停累计增量(最早历史切片 → 当前)
+      slices: 参与累计的切片数(不含本次)
+      accel : bool, 是否「加速」(最近一次增量 > 上一次增量)
     """
+    out: Dict = {"trend": None, "cum": 0, "slices": 0, "accel": False}
     if not history:
-        return None
+        return out
     prev_dt = history[-1].get("dt")
     if prev_dt is None:
-        return None
+        return out
     cur_delta = cur_dt - prev_dt
+    # 近窗口累计增量: 最早历史切片 → 当前
+    first_dt = history[0].get("dt")
+    if first_dt is not None:
+        out["cum"] = cur_dt - first_dt
+        out["slices"] = len(history)
+
     # 单次增量方向
     if cur_delta < 0:
+        # 有≥2个历史切片时, 判断是否「拐头向下」(上次在增、本次转减)
+        if len(history) >= 2:
+            prev2_dt = history[-2].get("dt")
+            if prev2_dt is not None and (prev_dt - prev2_dt) > 0:
+                out["trend"] = "turning"
+                return out
         # 跌停在减少, 且降幅明显(>30%) → 恐慌收敛
         if prev_dt > 0 and abs(cur_delta) / prev_dt >= 0.30:
-            return "converging"
+            out["trend"] = "converging"
+        return out
+
     if cur_delta > 0:
-        return "worsening"
-    # 二阶差分: 判断增量是否在收窄(拐头)
-    if len(history) >= 2:
-        prev2_dt = history[-2].get("dt")
-        if prev2_dt is not None:
-            prev_delta = prev_dt - prev2_dt
-            # 上次在增、本次转减 → 拐头向下
-            if prev_delta > 0 and cur_delta < 0:
-                return "turning"
-            # 上次在增、本次增幅收窄 → 收敛
-            if prev_delta > 0 and cur_delta >= 0 and cur_delta < prev_delta:
-                return "converging"
-    return None
+        # 有≥2个历史切片时, 用二阶差分区分「加速」vs「缓慢累积」
+        if len(history) >= 2:
+            prev2_dt = history[-2].get("dt")
+            if prev2_dt is not None:
+                prev_delta = prev_dt - prev2_dt   # 上一次增量
+                # 上次在增、本次增幅收窄或持平 → 收敛(非加速)
+                if prev_delta > 0 and cur_delta < prev_delta:
+                    out["trend"] = "converging"
+                    return out
+                # 本次增量 > 上次增量(且上次也在增) → 真·加速蔓延
+                if prev_delta > 0 and cur_delta > prev_delta:
+                    out["trend"] = "worsening"
+                    out["accel"] = True
+                    return out
+                # 上次未增(≤0)而本次在增 → 由降转增, 但量级不大时视为「缓慢累积」起点
+                if prev_delta <= 0 and cur_delta <= 5:
+                    out["trend"] = "creeping"
+                    return out
+        # 仅1个历史切片或无法算二阶: 增量很小 → 缓慢累积; 增量较大 → 加剧
+        if cur_delta <= 5:
+            out["trend"] = "creeping"
+        else:
+            out["trend"] = "worsening"
+        return out
+
+    # cur_delta == 0
+    return out
+
+
+def trend_dt(history: List[dict], cur_dt: int) -> Optional[str]:
+    """跌停家数趋势(向后兼容封装): 返回 trend_dt_detail 的 trend 字段。
+
+    返回 'converging' | 'worsening' | 'turning' | 'creeping' | None。
+    """
+    return trend_dt_detail(history, cur_dt)["trend"]
 
 
 def trend_zt(history: List[dict], cur_zt: int) -> Optional[str]:
@@ -285,8 +329,9 @@ def build_brief() -> Dict:
     max_lb, max_lb_n = max_lianban(pool)
     leaders = top_limit_stocks(pool)
 
-    # 趋势斜率(拐点识别)
-    t_dt = trend_dt(history, dt)
+    # 趋势斜率(拐点识别, 方向2: 拉长窗口区分加速/缓慢累积)
+    t_detail = trend_dt_detail(history, dt)
+    t_dt = t_detail["trend"]
     t_zt = trend_zt(history, zt)
 
     # 写快照历史(本次追加, 保留最近 N 次)
@@ -302,6 +347,9 @@ def build_brief() -> Dict:
         "delta_zt": _delta(zt, prev_zt), "delta_dt": _delta(dt, prev_dt),
         "delta_zb": _delta(zb, prev_zb),
         "trend_dt": t_dt, "trend_zt": t_zt,
+        # 方向2新增: 近窗口累计增量 + 是否加速(用于区分「缓慢累积」vs「加速蔓延」)
+        "dt_cum": t_detail["cum"], "dt_cum_slices": t_detail["slices"],
+        "dt_accel": t_detail["accel"],
         "prev_zt": prev_zt, "prev_dt": prev_dt, "prev_zb": prev_zb,
         "heat": heat, "heat_note": heat_note,
         "themes": themes,
