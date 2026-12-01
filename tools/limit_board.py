@@ -100,6 +100,21 @@ def fetch_dt_count() -> int:
     return int(data.get("tc") or 0)
 
 
+def fetch_zb_count() -> int:
+    """抓取当日实时炸板家数(仅取 tc)。失败返回 0。
+
+    炸板率 = 炸板家数 / (涨停家数 + 炸板家数), 是判断"多空分歧"的关键。
+    """
+    url = (f"https://push2ex.eastmoney.com/getTopicZBPool"
+           f"?ut={_UT}&dpt=wz.ztzt&Pageindex=0&pagesize=1000&sort=fbt:asc"
+           f"&date={datetime.now().strftime('%Y%m%d')}")
+    d = _get(url)
+    if not d:
+        return 0
+    data = d.get("data") or {}
+    return int(data.get("tc") or 0)
+
+
 def heat_level(zt_count: int) -> Tuple[str, str]:
     """按涨停家数给出热度评级。返回 (评级标签, 解读)。"""
     for th, label, note in HEAT_LEVELS:
@@ -182,8 +197,8 @@ def _delta_str(delta: Optional[int]) -> str:
 def build_brief() -> Dict:
     """构建市场热度简报数据(抓取 + 聚合 + 增减对比 + 写快照)。
 
-    返回 dict: {zt, dt, delta_zt, delta_dt, heat, heat_note, themes,
-               max_lb, max_lb_n, leaders, prev_zt, prev_dt, ts}
+    返回 dict: {zt, dt, zb, delta_zt, delta_dt, delta_zb, heat, heat_note,
+               themes, max_lb, max_lb_n, leaders, prev_zt, prev_dt, prev_zb, ts}
     """
     _disable_proxy()
     now = datetime.now()
@@ -191,10 +206,12 @@ def build_brief() -> Dict:
 
     zt, pool = fetch_zt_pool()
     dt = fetch_dt_count()
+    zb = fetch_zb_count()
 
     prev = _load_snapshot()
     prev_zt = prev.get("zt") if prev else None
     prev_dt = prev.get("dt") if prev else None
+    prev_zb = prev.get("zb") if prev else None
 
     heat, heat_note = heat_level(zt)
     themes = aggregate_theme(pool)
@@ -203,15 +220,16 @@ def build_brief() -> Dict:
 
     # 写快照(供下次对比)
     _save_snapshot({
-        "zt": zt, "dt": dt, "ts": ts,
+        "zt": zt, "dt": dt, "zb": zb, "ts": ts,
         "heat": heat,
         "max_lb": max_lb,
     })
 
     return {
-        "zt": zt, "dt": dt,
+        "zt": zt, "dt": dt, "zb": zb,
         "delta_zt": _delta(zt, prev_zt), "delta_dt": _delta(dt, prev_dt),
-        "prev_zt": prev_zt, "prev_dt": prev_dt,
+        "delta_zb": _delta(zb, prev_zb),
+        "prev_zt": prev_zt, "prev_dt": prev_dt, "prev_zb": prev_zb,
         "heat": heat, "heat_note": heat_note,
         "themes": themes,
         "max_lb": max_lb, "max_lb_n": max_lb_n,

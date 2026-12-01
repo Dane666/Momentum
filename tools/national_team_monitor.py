@@ -379,6 +379,9 @@ def score_linkage(results: List[dict]) -> Dict:
               if r["vol_ratio"] >= 3.0 or r["pulse"]["pulse"]]
     n_active = len(active)
 
+    # 同步脉冲的 ETF 数(护盘警报: ≥3 只 ETF 同步脉冲放量)
+    n_pulse_etf = sum(1 for r in results if r["pulse"]["pulse"])
+
     if n_active >= 5:
         level = "extreme"
         label = "🚨 极度异常（高置信度护盘）"
@@ -392,7 +395,7 @@ def score_linkage(results: List[dict]) -> Dict:
         label = "✅ 平稳（无护盘迹象）"
         note = "核心宽基交投平稳，未捕捉到集中护盘动作"
     return {"level": level, "label": label, "n_active": n_active,
-            "n_total": n_total, "note": note}
+            "n_total": n_total, "n_pulse_etf": n_pulse_etf, "note": note}
 
 
 def _pos_desc(price_pos: Optional[float]) -> str:
