@@ -1,0 +1,74 @@
+# -*- coding: utf-8 -*-
+"""limit_board 涨跌停统计模块单元测试 (纯逻辑, 不依赖网络)。"""
+import pytest
+
+from tools.limit_board import (
+    aggregate_theme, heat_level, max_lianban, top_limit_stocks,
+    _delta, _delta_str,
+)
+
+
+def _mk_pool():
+    """构造涨停股池样例(字段名对齐东财 getTopicZTPool pool 元素)。"""
+    return [
+        {"c": "002197", "n": "证通电子", "p": 9390, "zdp": 10.05,
+         "amount": 3.1e8, "lbc": 5, "hybk": "计算机设"},
+        {"c": "000158", "n": "常山北明", "p": 18480, "zdp": 10.02,
+         "amount": 1.3e9, "lbc": 4, "hybk": "IT服务Ⅱ"},
+        {"c": "600123", "n": "甲药业", "p": 12000, "zdp": 10.01,
+         "amount": 5e8, "lbc": 1, "hybk": "化学制药"},
+        {"c": "600456", "n": "乙药业", "p": 8000, "zdp": 10.00,
+         "amount": 4e8, "lbc": 1, "hybk": "化学制药"},
+        {"c": "600789", "n": "丙药业", "p": 15000, "zdp": 10.03,
+         "amount": 6e8, "lbc": 2, "hybk": "化学制药"},
+    ]
+
+
+def test_heat_level_thresholds():
+    assert heat_level(0)[0] == "⚪ 冰冷"
+    assert heat_level(35)[0] == "🟡 温和"
+    assert heat_level(80)[0] == "🟢 活跃"
+    assert heat_level(150)[0] == "🔥 亢奋"
+    assert heat_level(300)[0] == "🔥🔥 极度亢奋"
+
+
+def test_aggregate_theme():
+    pool = _mk_pool()
+    themes = aggregate_theme(pool, top_n=3)
+    assert themes[0] == ("化学制药", 3)  # 化学制药 3 只最多
+    # 其余行业各 1 只, 排序稳定(按计数降序, 同计数按出现顺序)
+    assert themes[1][0] in ("计算机设", "IT服务Ⅱ")
+
+
+def test_max_lianban():
+    pool = _mk_pool()
+    mx, n = max_lianban(pool)
+    assert mx == 5          # 证通电子 5 连板最高
+    assert n == 1           # 仅 1 只 5 连板
+
+
+def test_max_lianban_empty():
+    assert max_lianban([]) == (0, 0)
+
+
+def test_top_limit_stocks():
+    pool = _mk_pool()
+    leaders = top_limit_stocks(pool, top_n=3)
+    # 按连板高度优先排序: 5连板 > 4连板 > 2连板
+    assert leaders[0]["n"] == "证通电子"
+    assert leaders[1]["n"] == "常山北明"
+    assert len(leaders) == 3
+
+
+def test_delta():
+    assert _delta(35, 30) == 5
+    assert _delta(30, 35) == -5
+    assert _delta(30, 30) == 0
+    assert _delta(30, None) is None  # 无上次快照 -> 无从对比
+
+
+def test_delta_str():
+    assert "增多" in _delta_str(5)
+    assert "减少" in _delta_str(-3)
+    assert "持平" in _delta_str(0)
+    assert "无对比" in _delta_str(None)

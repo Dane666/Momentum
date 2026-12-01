@@ -30,6 +30,7 @@ jobs:
           path: |
             qlib_pro_v16.db
             data/eod_last_date.txt
+            data/limit_board_snapshot.json
           key: state-v1-${{ runner.os }}-${{ hashFiles('config.py') }}
           restore-keys: |
             state-v1-${{ runner.os }}-
@@ -48,5 +49,5 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add data/picks_tracking.json 2>/dev/null || true
+          git add data/picks_tracking.json data/limit_board_snapshot.json 2>/dev/null || true
           if git diff --cached --quiet; then echo "No changes"; else git commit -m "auto: update position tracking" && git pull --rebase origin main && git push origin main; fi

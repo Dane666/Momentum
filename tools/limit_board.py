@@ -1,0 +1,266 @@
+# -*- coding: utf-8 -*-
+"""涨跌停家数统计 + 市场热度/题材解析。
+
+数据源: 东方财富涨停/跌停股池接口 (push2ex.eastmoney.com)
+  - getTopicZTPool: 当日实时涨停股池 (含行业板块 hybk / 连板数 lbc / 涨停统计 zttj)
+  - getTopicDTPool: 当日实时跌停股池 (仅取 tc 总家数; pool 明细盘中常为空, 不依赖)
+
+用途: position_monitor 每半小时触发时生成「市场热度简报」——
+  1) 涨停/跌停家数 (绝对热度)
+  2) 相邻两次运行的增减对比 (热度变化方向)
+  3) 涨停题材聚合 (哪个行业/题材最热) + 连板高度 (情绪高度)
+
+接口字段 (getTopicZTPool pool[]):
+  c=代码 n=名称 p=价(×1000) zdp=涨跌幅 amount=成交额 lbc=连板数 fbt/lbt=首/末封板时间
+  hybk=行业板块 zttj={days:近N天涨停次数, ct:连续涨停天数} tc=总家数 qdate=数据日期
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+logger = logging.getLogger("limit_board")
+
+try:
+    import requests
+except Exception:  # pragma: no cover
+    requests = None
+
+_PROJ = Path(__file__).resolve().parent.parent
+SNAPSHOT_FILE = str(_PROJ / "data" / "limit_board_snapshot.json")
+
+_UT = "7eea3edcaed734bea9cbfc24409ed989"
+_HEADERS = {"Referer": "https://quote.eastmoney.com/",
+            "User-Agent": "Mozilla/5.0"}
+
+# 热度评级阈值 (以涨停家数为主要刻度, 经验值, 基于 A股日均涨停分布):
+#  熊市 20~60 / 震荡市 50~100 / 牛市 100~200 / 高潮 200+。
+#  注意: 盘中为动态累积值, 早盘偏低、尾盘偏高属正常。
+HEAT_LEVELS = [
+    (200, "🔥🔥 极度亢奋", "涨停潮, 情绪高潮, 谨防次日分歧/炸板见顶"),
+    (100, "🔥 亢奋", "赚钱效应强, 题材扩散, 但需警惕高位接力风险"),
+    (60, "🟢 活跃", "市场情绪健康偏暖, 主线清晰可参与"),
+    (30, "🟡 温和", "结构性行情, 仅局部题材有赚钱效应"),
+    (0, "⚪ 冰冷", "情绪冰点, 涨停稀少, 观望或博情绪修复"),
+]
+
+
+def _disable_proxy():
+    """清除代理环境变量(东财接口须直连), 复用项目 proxy_guard 或手动清除。"""
+    try:
+        from momentum.data.proxy_guard import disable_proxy
+        disable_proxy()
+    except Exception:
+        for k in ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY",
+                  "all_proxy", "ALL_PROXY"):
+            os.environ.pop(k, None)
+
+
+def _get(url: str, timeout: int = 12) -> Optional[dict]:
+    if requests is None:
+        return None
+    try:
+        r = requests.get(url, headers=_HEADERS, timeout=timeout)
+        if r.status_code != 200:
+            return None
+        return r.json()
+    except Exception as e:
+        logger.warning("[limit_board] fetch error: %s", e)
+        return None
+
+
+def fetch_zt_pool() -> Tuple[int, List[dict]]:
+    """抓取当日实时涨停股池。返回 (总家数, 明细列表)。失败返回 (0, [])。"""
+    url = (f"https://push2ex.eastmoney.com/getTopicZTPool"
+           f"?ut={_UT}&dpt=wz.ztzt&Pageindex=0&pagesize=1000&sort=fbt:asc"
+           f"&date={datetime.now().strftime('%Y%m%d')}")
+    d = _get(url)
+    if not d:
+        return 0, []
+    data = d.get("data") or {}
+    tc = int(data.get("tc") or 0)
+    pool = data.get("pool") or []
+    return tc, pool
+
+
+def fetch_dt_count() -> int:
+    """抓取当日实时跌停家数(仅取 tc, 跌停 pool 明细盘中常为空)。失败返回 0。"""
+    url = (f"https://push2ex.eastmoney.com/getTopicDTPool"
+           f"?ut={_UT}&dpt=wz.ztzt&Pageindex=0&pagesize=1000&sort=fbt:asc"
+           f"&date={datetime.now().strftime('%Y%m%d')}")
+    d = _get(url)
+    if not d:
+        return 0
+    data = d.get("data") or {}
+    return int(data.get("tc") or 0)
+
+
+def heat_level(zt_count: int) -> Tuple[str, str]:
+    """按涨停家数给出热度评级。返回 (评级标签, 解读)。"""
+    for th, label, note in HEAT_LEVELS:
+        if zt_count >= th:
+            return label, note
+    return "⚪ 冰冷", "情绪冰点"
+
+
+def aggregate_theme(pool: List[dict], top_n: int = 8) -> List[Tuple[str, int]]:
+    """按行业板块(hybk)聚合涨停题材, 返回 [(行业, 涨停家数)] 降序。"""
+    cnt = Counter()
+    for p in pool:
+        hb = (p.get("hybk") or "").strip()
+        if hb:
+            cnt[hb] += 1
+    return cnt.most_common(top_n)
+
+
+def max_lianban(pool: List[dict]) -> Tuple[int, int]:
+    """返回 (最高连板数, 该高度股票数)。lbc=连板数。"""
+    if not pool:
+        return 0, 0
+    mx = max(int(p.get("lbc") or 0) for p in pool)
+    n = sum(1 for p in pool if int(p.get("lbc") or 0) == mx)
+    return mx, n
+
+
+def top_limit_stocks(pool: List[dict], top_n: int = 6) -> List[dict]:
+    """按连板高度优先、成交额次之, 返回代表性涨停股(龙头梯队)。"""
+    def key(p):
+        try:
+            lb = int(p.get("lbc") or 0)
+        except (TypeError, ValueError):
+            lb = 0
+        try:
+            amt = float(p.get("amount") or 0)
+        except (TypeError, ValueError):
+            amt = 0
+        return (lb, amt)
+    ordered = sorted(pool, key=key, reverse=True)
+    return ordered[:top_n]
+
+
+# --------------------------------------------------------------------------- #
+# 快照持久化: 相邻两次运行对比增减
+# --------------------------------------------------------------------------- #
+def _load_snapshot() -> Optional[dict]:
+    try:
+        return json.loads(Path(SNAPSHOT_FILE).read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def _save_snapshot(snap: dict):
+    try:
+        Path(SNAPSHOT_FILE).parent.mkdir(parents=True, exist_ok=True)
+        Path(SNAPSHOT_FILE).write_text(
+            json.dumps(snap, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception as e:
+        logger.warning("[limit_board] save snapshot error: %s", e)
+
+
+def _delta(cur: int, prev: Optional[int]) -> Optional[int]:
+    """当前 vs 上次家数的差值; 上次缺失时返回 None(表示无从对比)。"""
+    if prev is None:
+        return None
+    return cur - prev
+
+
+def _delta_str(delta: Optional[int]) -> str:
+    if delta is None:
+        return "(首测, 无对比)"
+    if delta > 0:
+        return f"↑ +{delta} (较上次增多)"
+    if delta < 0:
+        return f"↓ {delta} (较上次减少)"
+    return "→ 0 (持平)"
+
+
+def build_brief() -> Dict:
+    """构建市场热度简报数据(抓取 + 聚合 + 增减对比 + 写快照)。
+
+    返回 dict: {zt, dt, delta_zt, delta_dt, heat, heat_note, themes,
+               max_lb, max_lb_n, leaders, prev_zt, prev_dt, ts}
+    """
+    _disable_proxy()
+    now = datetime.now()
+    ts = now.strftime("%Y-%m-%d %H:%M:%S")
+
+    zt, pool = fetch_zt_pool()
+    dt = fetch_dt_count()
+
+    prev = _load_snapshot()
+    prev_zt = prev.get("zt") if prev else None
+    prev_dt = prev.get("dt") if prev else None
+
+    heat, heat_note = heat_level(zt)
+    themes = aggregate_theme(pool)
+    max_lb, max_lb_n = max_lianban(pool)
+    leaders = top_limit_stocks(pool)
+
+    # 写快照(供下次对比)
+    _save_snapshot({
+        "zt": zt, "dt": dt, "ts": ts,
+        "heat": heat,
+        "max_lb": max_lb,
+    })
+
+    return {
+        "zt": zt, "dt": dt,
+        "delta_zt": _delta(zt, prev_zt), "delta_dt": _delta(dt, prev_dt),
+        "prev_zt": prev_zt, "prev_dt": prev_dt,
+        "heat": heat, "heat_note": heat_note,
+        "themes": themes,
+        "max_lb": max_lb, "max_lb_n": max_lb_n,
+        "leaders": leaders,
+        "ts": ts,
+    }
+
+
+def render_brief(b: Dict) -> str:
+    """把简报数据渲染成 Bark 文本。"""
+    lines = [f"🌡️ 市场热度简报 | {b['ts']}", "─" * 40]
+
+    # 涨跌停家数 + 增减对比
+    zt_d = _delta_str(b["delta_zt"])
+    dt_d = _delta_str(b["delta_dt"])
+    lines.append(f"🚀 涨停 {b['zt']} 只   {zt_d}")
+    lines.append(f"💥 跌停 {b['dt']} 只   {dt_d}")
+
+    # 热度评级
+    lines.append(f"\n{b['heat']}")
+    if b["heat_note"]:
+        lines.append(f"  {b['heat_note']}")
+
+    # 连板高度
+    if b["max_lb"] and b["max_lb"] > 0:
+        lines.append(f"\n🎢 连板高度: {b['max_lb']}连板 ×{b['max_lb_n']}只")
+
+    # 题材聚合
+    if b["themes"]:
+        lines.append("\n📌 涨停题材 Top:")
+        for hb, n in b["themes"]:
+            lines.append(f"  {hb}: {n}只")
+
+    # 龙头梯队
+    if b["leaders"]:
+        lines.append("\n🏆 龙头梯队:")
+        for p in b["leaders"]:
+            nm = p.get("n", "?")
+            lb = int(p.get("lbc") or 0)
+            price = float(p.get("p") or 0) / 1000
+            zdp = float(p.get("zdp") or 0)
+            lb_s = f"{lb}连板" if lb >= 2 else "首板"
+            lines.append(f"  {nm}  ¥{price:.2f} {zdp:+.1f}%  {lb_s}")
+
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO,
+                        format="%(asctime)s [%(levelname)s] %(message)s")
+    b = build_brief()
+    print(render_brief(b))

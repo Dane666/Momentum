@@ -263,3 +263,14 @@ def run():
         save(tracking)
         notify("💼 持仓提醒", "\n".join(alerts))
         logger.info(f"Saved {len(alerts)} triggers")
+
+    # ---- 市场热度简报(涨跌停家数 + 半小时增减对比 + 题材解析) ----
+    # 独立于持仓告警: 即使无持仓触发也每半小时推送一次, 用于感受市场情绪温度。
+    try:
+        from momentum.tools.limit_board import build_brief, render_brief
+        brief = build_brief()
+        notify("🌡️ 市场热度", render_brief(brief))
+        logger.info("[Monitor] 市场热度: 涨停%d 跌停%d (%s)",
+                    brief['zt'], brief['dt'], brief['heat'])
+    except Exception as e:
+        logger.warning("[Monitor] 涨跌停简报生成失败(跳过): %s", e)
