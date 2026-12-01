@@ -2850,7 +2850,8 @@
     "pressure": null,
     "weight": 0.3624,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": -3.85
   },
   {
     "date": "2026-11-30",
@@ -2865,7 +2866,8 @@
     "pressure": null,
     "weight": 0.3455,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": 3.52
   },
   {
     "date": "2026-11-30",
@@ -2880,7 +2882,8 @@
     "pressure": null,
     "weight": 0.2921,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": -0.69
   },
   {
     "date": "2026-11-30",
@@ -2890,7 +2893,8 @@
     "sl_price": 50.217,
     "tp_price": 58.146,
     "status": "WATCHING",
-    "type": "STRATEGY"
+    "type": "STRATEGY",
+    "max_pnl": 0.49
   },
   {
     "date": "2026-11-30",
@@ -2899,8 +2903,15 @@
     "price": 44.51,
     "sl_price": 42.28,
     "tp_price": 47.63,
-    "status": "WATCHING",
-    "type": "STRATEGY"
+    "status": "TRIGGERED",
+    "type": "STRATEGY",
+    "max_pnl": 7.82,
+    "trail_stop": 44.63,
+    "exit_price": 47.99,
+    "pnl_pct": 7.82,
+    "trigger_type": "TP",
+    "trigger_time": "2026-12-01 14:03:50",
+    "pnl_ratio": 7.82
   },
   {
     "date": "2026-11-30",
@@ -2910,7 +2921,8 @@
     "sl_price": 18.88,
     "tp_price": 21.86,
     "status": "WATCHING",
-    "type": "STRATEGY"
+    "type": "STRATEGY",
+    "max_pnl": -3.77
   },
   {
     "date": "2026-11-30",
@@ -2925,7 +2937,8 @@
     "pressure": null,
     "weight": 0.3547,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": -0.45
   },
   {
     "date": "2026-11-30",
@@ -2940,7 +2953,8 @@
     "pressure": null,
     "weight": 0.3511,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": 1.11
   },
   {
     "date": "2026-11-30",
@@ -2955,6 +2969,7 @@
     "pressure": null,
     "weight": 0.2942,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": 1.48
   }
 ]
