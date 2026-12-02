@@ -27,13 +27,18 @@ jobs:
           cache-dependency-path: requirements.txt
       - uses: actions/cache@v4
         with:
+          # ⚠️ 不要缓存 data/limit_board_snapshot.json: 缓存键固定, 命中即永不回写,
+          #    每次运行都会用陈年快照覆盖 checkout 出来的最新版 → 跨天隔离后
+          #    history 恒为空 → 趋势永远"今日首测"。该文件由本工作流 git 提交维护。
           path: |
             qlib_pro_v16.db
             data/eod_last_date.txt
-            data/limit_board_snapshot.json
           key: state-v1-${{ runner.os }}-${{ hashFiles('config.py') }}
           restore-keys: |
             state-v1-${{ runner.os }}-
+      # 既有缓存归档里仍含旧快照, 恢复时会覆盖 checkout 出的最新版 → 用 git 版还原
+      - name: Restore snapshot from git
+        run: git checkout -- data/limit_board_snapshot.json
       - run: pip install -r requirements.txt && pip install mootdx>=0.11
       - name: Run monitor
         run: |
