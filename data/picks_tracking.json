@@ -2987,5 +2987,20 @@
     "weight": 0.4485,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-02",
+    "code": "600582",
+    "name": "天地科技",
+    "price": 5.22,
+    "sl_price": 4.96,
+    "tp_price": 5.46,
+    "status": "PLAN",
+    "type": "VP_PULLBACK",
+    "support": 5.22,
+    "pressure": 5.46,
+    "weight": null,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
