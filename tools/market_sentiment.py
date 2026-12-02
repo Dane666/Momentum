@@ -422,7 +422,7 @@ def render_report(national: Dict, limit: Dict, index: Optional[Dict] = None) -> 
                      f"非ST 涨停{limit.get('zt_nonst')}/跌停{limit.get('dt_nonst')}{ratio_s})")
         # ST 涨停潮 = 主线缺失(尾部信号), 不并入情绪分, 单独提示
         if limit.get("st_ratio_high"):
-            lines.append(f"  ⚠️ ST涨停占比超P90(7%), 资金在炒垃圾股/保壳, 非赚钱效应扩散, "
+            lines.append(f"  ⚠️ ST涨停占比超P90(6.5%), 资金在炒垃圾股/保壳, 非赚钱效应扩散, "
                          f"主线不清需谨慎")
 
     # 历史参照(回答"多少家涨停是什么情绪"——给出真实分位基准)
