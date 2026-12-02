@@ -50,4 +50,14 @@ jobs:
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add data/picks_tracking.json data/limit_board_snapshot.json 2>/dev/null || true
-          if git diff --cached --quiet; then echo "No changes"; else git commit -m "auto: update position tracking" && git pull --rebase origin main && git push origin main; fi
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "auto: update position tracking"
+          # 并发兜底: 定时任务与手动触发可能同时写快照/跟踪文件, rebase 会内容冲突。
+          # 这两个文件都是「运行产物」, 冲突时直接放弃本次提交(下次运行自动重建),
+          # 不能让 git 冲突把整个监控 workflow 标成 failure(此时 Bark 早已推送成功)。
+          if git pull --rebase origin main; then
+            git push origin main || echo "push skipped (race with another run)"
+          else
+            git rebase --abort 2>/dev/null || true
+            echo "::warning::检测到并发运行(快照文件冲突), 跳过本次跟踪提交, 不影响监控与推送"
+          fi
