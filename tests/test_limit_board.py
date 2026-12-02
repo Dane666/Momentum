@@ -5,6 +5,7 @@ import pytest
 from tools.limit_board import (
     aggregate_theme, heat_level, max_lianban, top_limit_stocks,
     _delta, _delta_str, trend_dt, trend_zt, trend_dt_detail,
+    zt_level, dt_level, traded_minutes, zt_completion, zt_full_day_est,
 )
 
 
@@ -25,11 +26,55 @@ def _mk_pool():
 
 
 def test_heat_level_thresholds():
-    assert heat_level(0)[0] == "⚪ 冰冷"
-    assert heat_level(35)[0] == "🟡 温和"
-    assert heat_level(80)[0] == "🟢 活跃"
-    assert heat_level(150)[0] == "🔥 亢奋"
+    """热度分档改用 81 个交易日真实分位: P10=30/P25=39/P50=54/P75=74/P90=96。"""
+    assert heat_level(0)[0] == "⚪ 冰冷"      # <P10
+    assert heat_level(22)[0] == "⚪ 冰冷"     # 早盘累积值, 由 zt_full_day_est 折算后再判
+    assert heat_level(35)[0] == "🟡 偏冷"     # P10~P25
+    assert heat_level(45)[0] == "🟡 温和"     # P25~P50
+    assert heat_level(60)[0] == "🟢 正常偏暖"  # P50~P75
+    assert heat_level(80)[0] == "🟢 活跃"     # P75~P90
+    assert heat_level(150)[0] == "🔥 亢奋"    # >=P90
     assert heat_level(300)[0] == "🔥🔥 极度亢奋"
+
+
+def test_zt_dt_level_real_pcts():
+    """涨停/跌停分档走真实分位, 不是主观阈值。"""
+    assert zt_level(20)[0] == "⚪ 冰点"
+    assert zt_level(35)[0] == "🟡 偏冷"
+    assert zt_level(45)[0] == "🟡 温和"
+    assert zt_level(60)[0] == "🟢 正常偏暖"
+    assert zt_level(80)[0] == "🟢 活跃"
+    assert zt_level(120)[0] == "🔥 亢奋"
+    assert dt_level(1)[0] == "🟢 极健康"
+    assert dt_level(4)[0] == "🟢 健康"
+    assert dt_level(10)[0] == "🟢 正常"
+    assert dt_level(20)[0] == "🟡 偏弱"
+    assert dt_level(40)[0] == "🟠 恐慌"
+    assert dt_level(100)[0] == "🔴 踩踏"
+
+
+def test_traded_minutes_and_completion():
+    """日内完成度: 处理午休, 早盘折算避免把 22 家判成冰点。"""
+    from datetime import datetime
+    # 09:33 = 开盘3分钟
+    assert traded_minutes(datetime(2026, 12, 2, 9, 33)) == 3
+    # 09:52 = 22分钟
+    assert traded_minutes(datetime(2026, 12, 2, 9, 52)) == 22
+    # 午休期间固定 120 分钟
+    assert traded_minutes(datetime(2026, 12, 2, 12, 0)) == 120
+    # 收盘后 240
+    assert traded_minutes(datetime(2026, 12, 2, 15, 30)) == 240
+    # 完成度单调递增
+    c1 = zt_completion(datetime(2026, 12, 2, 9, 33))
+    c2 = zt_completion(datetime(2026, 12, 2, 9, 52))
+    c3 = zt_completion(datetime(2026, 12, 2, 14, 30))
+    assert 0 < c1 < c2 < c3 <= 1.0
+    # 22 家 @09:33 折算后不应落在"冰点"
+    est, comp = zt_full_day_est(22, datetime(2026, 12, 2, 9, 33))
+    assert est is not None and est > 50
+    # 开盘瞬间完成度过低 → 不折算
+    est2, comp2 = zt_full_day_est(5, datetime(2026, 12, 2, 9, 31))
+    assert est2 is None
 
 
 def test_aggregate_theme():

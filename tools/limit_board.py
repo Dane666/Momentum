@@ -38,16 +38,114 @@ _UT = "7eea3edcaed734bea9cbfc24409ed989"
 _HEADERS = {"Referer": "https://quote.eastmoney.com/",
             "User-Agent": "Mozilla/5.0"}
 
-# 热度评级阈值 (以涨停家数为主要刻度, 经验值, 基于 A股日均涨停分布):
-#  熊市 20~60 / 震荡市 50~100 / 牛市 100~200 / 高潮 200+。
-#  注意: 盘中为动态累积值, 早盘偏低、尾盘偏高属正常。
+# --------------------------------------------------------------------------- #
+# 历史分位基准 (收盘终值口径)
+# --------------------------------------------------------------------------- #
+# 数据来源: 本地 qlib_pro_v16.db kline_cache 全市场日线(约4230只)自算,
+#   按板块限幅(主板10%/创业板科创板20%/北交所30%/ST 5%), 剔除异常涨跌幅。
+#   区间 2026-08-03 ~ 2026-12-01, 共 81 个交易日。
+# 关键教训: 均值会被极端日严重污染 —— 2026-11-27 涨停 453 家(主板352只涨停,
+#   经核查为真实普涨日), 单日即把涨停均值从 54 拉到 68。故情绪基准一律用
+#   中位数 + 分位数, 不用算术平均。
+ZT_PCTS = {"p10": 30, "p25": 39, "p50": 54, "p75": 74, "p90": 96, "mean": 68}
+DT_PCTS = {"p10": 3, "p25": 6, "p50": 13, "p75": 27, "p90": 70, "mean": 26}
+
+# 热度评级阈值 (以涨停家数为刻度, 采用上述真实分位数, 替代原先的主观 200/100/60/30):
 HEAT_LEVELS = [
     (200, "🔥🔥 极度亢奋", "涨停潮, 情绪高潮, 谨防次日分歧/炸板见顶"),
-    (100, "🔥 亢奋", "赚钱效应强, 题材扩散, 但需警惕高位接力风险"),
-    (60, "🟢 活跃", "市场情绪健康偏暖, 主线清晰可参与"),
-    (30, "🟡 温和", "结构性行情, 仅局部题材有赚钱效应"),
-    (0, "⚪ 冰冷", "情绪冰点, 涨停稀少, 观望或博情绪修复"),
+    (96,  "🔥 亢奋", "赚钱效应强(≥P90), 题材扩散, 警惕高位接力风险"),
+    (74,  "🟢 活跃", "情绪偏热(P75~P90), 主线较清晰可参与"),
+    (54,  "🟢 正常偏暖", "情绪健康(P50~P75), 可正常参与"),
+    (39,  "🟡 温和", "结构性行情(P25~P50), 仅局部题材有赚钱效应"),
+    (30,  "🟡 偏冷", "赚钱效应偏弱(P10~P25), 谨慎参与"),
+    (0,   "⚪ 冰冷", "情绪冰点(低于P10), 观望或博情绪修复"),
 ]
+
+# --------------------------------------------------------------------------- #
+# 日内完成度曲线 (解决"盘中累积值 vs 收盘终值"口径错配)
+# --------------------------------------------------------------------------- #
+# 涨停/跌停家数是当日累积值: 早盘必然少, 直接拿去比"全天中位54"会把正常早盘
+# 误判成"冰点"。用完成度曲线把盘中值折算成"全天等效值"再分档。
+# 校准依据(2026-12 实盘两个交易日):
+#   12-01: 10:14 涨停51 -> 收盘65, 44分钟约完成 78%
+#   12-02: 09:33 涨停22 / 09:52 涨停43, 若全天约65则分别约完成 34% / 66%
+# 注: 这是经验曲线(涨停多在早盘形成), 折算仅为估算, 报告须标注"约"。
+_ZT_COMPLETION = [
+    (0, 0.00), (3, 0.34), (10, 0.48), (15, 0.56), (22, 0.66),
+    (30, 0.72), (45, 0.79), (60, 0.83), (90, 0.88),
+    (120, 0.93), (180, 0.97), (240, 1.00),
+]
+
+
+def traded_minutes(now: Optional[datetime] = None) -> int:
+    """已交易分钟数(0~240), 自动处理午休 11:30-13:00。"""
+    now = now or datetime.now()
+    t = now.hour * 60 + now.minute
+    am_open, am_close = 9 * 60 + 30, 11 * 60 + 30
+    pm_open, pm_close = 13 * 60, 15 * 60
+    if t <= am_open:
+        return 0
+    if t <= am_close:
+        return t - am_open
+    if t <= pm_open:
+        return 120
+    if t <= pm_close:
+        return 120 + (t - pm_open)
+    return 240
+
+
+def zt_completion(now: Optional[datetime] = None) -> float:
+    """当前时点涨停家数约占全天终值的比例(0~1), 线性插值。"""
+    m = traded_minutes(now)
+    prev_t, prev_v = _ZT_COMPLETION[0]
+    for t, v in _ZT_COMPLETION:
+        if m <= t:
+            if t == prev_t:
+                return v
+            return prev_v + (v - prev_v) * (m - prev_t) / (t - prev_t)
+        prev_t, prev_v = t, v
+    return 1.0
+
+
+def zt_full_day_est(zt: int, now: Optional[datetime] = None):
+    """把盘中涨停家数折算为"全天等效值"。返回 (估算值, 完成度)。
+
+    完成度过低(<20%, 约开盘2分钟内)时估算无意义, 返回 (None, 完成度) 让调用方降级。
+    """
+    c = zt_completion(now)
+    if c < 0.20:
+        return None, c
+    return zt / c, c
+
+
+def zt_level(zt: int) -> Tuple[str, str]:
+    """涨停家数分档(收盘口径, 真实分位)。返回 (标签, 分位描述)。"""
+    if zt >= ZT_PCTS["p90"]:
+        return "🔥 亢奋", "P90以上"
+    if zt >= ZT_PCTS["p75"]:
+        return "🟢 活跃", "P75-P90"
+    if zt >= ZT_PCTS["p50"]:
+        return "🟢 正常偏暖", "P50-P75"
+    if zt >= ZT_PCTS["p25"]:
+        return "🟡 温和", "P25-P50"
+    if zt >= ZT_PCTS["p10"]:
+        return "🟡 偏冷", "P10-P25"
+    return "⚪ 冰点", "P10以下"
+
+
+def dt_level(dt: int) -> Tuple[str, str]:
+    """跌停家数分档(收盘口径, 真实分位)。跌停越多越弱。"""
+    if dt >= DT_PCTS["p90"]:
+        return "🔴 踩踏", "P90以上"
+    if dt >= DT_PCTS["p75"]:
+        return "🟠 恐慌", "P75-P90"
+    if dt >= DT_PCTS["p50"]:
+        return "🟡 偏弱", "P50-P75"
+    if dt >= DT_PCTS["p25"]:
+        return "🟢 正常", "P25-P50"
+    if dt >= DT_PCTS["p10"]:
+        return "🟢 健康", "P10-P25"
+    return "🟢 极健康", "P10以下"
 
 
 def _disable_proxy():
@@ -319,6 +417,11 @@ def build_brief() -> Dict:
     zb = fetch_zb_count()
 
     history = _load_snapshots()
+    # 🔑 跨天隔离: 涨跌停是「当日重新计数」的累积值, 绝不能拿今天早盘去比昨天收盘
+    # (否则会算出"涨停↓29"这类跨日鬼影, 并把早盘误判成"跌停收敛/情绪修复")。
+    # 只保留今日快照 → 每天第一条自动退化为"今日首测"(无 delta / 无趋势)。
+    today = now.strftime("%Y-%m-%d")
+    history = [h for h in history if str(h.get("ts", "")).startswith(today)]
     prev = history[-1] if history else None
     prev_zt = prev.get("zt") if prev else None
     prev_dt = prev.get("dt") if prev else None
@@ -334,9 +437,14 @@ def build_brief() -> Dict:
     t_dt = t_detail["trend"]
     t_zt = trend_zt(history, zt)
 
+    # 盘中折算: 涨停累积值 -> 全天等效值(解决"早盘22家被判冰点"的口径错配)
+    zt_est, zt_comp = zt_full_day_est(zt, now)
+    zt_lb, zt_pct_s = zt_level(zt_est if zt_est is not None else zt)
+    dt_lb, dt_pct_s = dt_level(dt)
+
     # 写快照历史(本次追加, 保留最近 N 次)
     history.append({
-        "zt": zt, "dt": dt, "zb": zb, "ts": ts,
+        "zt": zt, "dt": dt, "zb": zb, "ts": ts, "date": today,
         "heat": heat,
         "max_lb": max_lb,
     })
@@ -350,6 +458,12 @@ def build_brief() -> Dict:
         # 方向2新增: 近窗口累计增量 + 是否加速(用于区分「缓慢累积」vs「加速蔓延」)
         "dt_cum": t_detail["cum"], "dt_cum_slices": t_detail["slices"],
         "dt_accel": t_detail["accel"],
+        # 跨天隔离 + 盘中口径: is_first(今日首测) / zt_est(全天等效估算) /
+        #   zt_completion(完成度) / zt_level & dt_level(真实分位分档)
+        "is_first": prev is None,
+        "zt_est": zt_est, "zt_completion": zt_comp,
+        "zt_level": zt_lb, "zt_pct": zt_pct_s,
+        "dt_level": dt_lb, "dt_pct": dt_pct_s,
         "prev_zt": prev_zt, "prev_dt": prev_dt, "prev_zb": prev_zb,
         "heat": heat, "heat_note": heat_note,
         "themes": themes,

@@ -4,6 +4,7 @@ import pytest
 
 from tools.market_sentiment import (
     classify_quadrant, _sentiment_state, detect_anomalies, render_report,
+    _zt_desc, _dt_desc, _hist_ref_line,
     PANIC_DT_DELTA, PANIC_DT_TOTAL,
 )
 
@@ -274,3 +275,67 @@ def test_after_close_vs_intraday():
     from datetime import datetime
     assert _is_after_close(datetime(2026, 12, 1, 15, 41)) is True
     assert _is_after_close(datetime(2026, 12, 1, 14, 30)) is False
+
+
+# --------------------------------------------------------------------------- #
+# 跨天隔离 + 首测 + 盘中折算 (修复"早上第一条雷达"口径错配)
+# --------------------------------------------------------------------------- #
+def test_first_run_pending_quadrant():
+    """首测: 不硬套四象限, 给「待观察」, 避免早盘涨停少被误判成「系统风险」。"""
+    lim = _lim(zt=22, dt=1)
+    lim["is_first"] = True
+    q = classify_quadrant(_nat("extreme"), lim)
+    assert q["quadrant"] == "pending"
+    assert "待观察" in q["label"]
+
+
+def test_first_run_render_no_fake_signals():
+    """首测渲染: 不出现跨天鬼影(↓) / 假趋势("情绪修复"/"转弱") / "系统风险"。"""
+    nat = _nat("extreme"); nat["label"] = "🚨 大资金异动（疑似护盘，待确认）"
+    lim = _lim(zt=22, dt=1)          # 早盘: 22家涨停, 1家跌停
+    lim.update({"is_first": True, "zt_est": 64.7, "zt_completion": 0.34,
+                "zt_level": "🟢 正常偏暖", "dt_level": "🟢 极健康",
+                "zb": 5, "max_lb": 5, "themes": [("化学制品", 3)]})
+    s = render_report(nat, lim, _mk_index())
+    assert "今日首测" in s
+    assert "系统风险" not in s        # 不能把早盘误判成系统风险
+    assert "跌停收敛" not in s        # 不能凭跨天对比说"情绪修复"
+    assert "涨停转弱" not in s
+    assert "折算全天" in s            # 盘中折算展示
+    assert "正常偏暖" in s            # 折算后不是"冰点"
+
+
+def test_first_run_no_delta_no_risk():
+    """首测: 不展示 delta, 不判风险方向。"""
+    lim = _lim(zt=22, dt=1)
+    lim["is_first"] = True
+    s = render_report(_nat("extreme"), lim, _mk_index())
+    assert "(首测)" not in s          # 首测不重复显示两次
+    assert "2. 个股端: 首测观望" in s
+
+
+def test_intraday_est_avoids_ice_point():
+    """盘中折算: 09:33 的 22 家折算全天≈65家, 判"正常偏暖"而非"冰点"。"""
+    lim = _lim(zt=22, dt=1)
+    lim.update({"is_first": True, "zt_est": 64.7, "zt_completion": 0.34,
+                "zt_level": "🟢 正常偏暖", "dt_level": "🟢 极健康"})
+    zt_s = _zt_desc(lim)
+    assert "开盘34%完成" in zt_s
+    assert "折算全天≈65家" in zt_s
+    assert "冰点" not in zt_s
+
+
+def test_dt_desc_intraday_accumulating():
+    """跌停盘中不做线性折算(跌停多尾盘聚集), 只标"累积中"。"""
+    lim = _lim(zt=45, dt=0)
+    lim.update({"zt_completion": 0.72, "dt_level": "🟢 极健康"})
+    assert "盘中累积中" in _dt_desc(lim)
+
+
+def test_hist_ref_line():
+    """历史参照行: 用中位数+分位, 不是均值。"""
+    s = _hist_ref_line()
+    assert "中位54" in s
+    assert "39-74" in s
+    assert "中位13" in s
+    assert "6-27" in s

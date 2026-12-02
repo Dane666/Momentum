@@ -133,8 +133,20 @@ def classify_quadrant(national: Dict, limit: Dict) -> Dict:
       limit:    limit_board 简报 dict (zt/dt/delta_zt/delta_dt/炸板等)
 
     返回 {quadrant, label, reading, action}
-      quadrant: 'resonance' | 'divergence' | 'speculation' | 'risk'
+      quadrant: 'resonance' | 'divergence' | 'speculation' | 'risk' | 'pending'
     """
+    # 首测(今日第一条): 没有同期切片基准, 硬套四象限必然误判——
+    #   早盘涨停少会被判"系统风险", 跌停少会被判"情绪修复"。
+    #   此时只给中性「待观察」, 等第二个切片再定性。
+    if limit.get("is_first"):
+        return {
+            "quadrant": "pending",
+            "label": "⚪ 待观察 / 今日首测",
+            "reading": ("今日首测, 尚无同期切片可对比。当前仅以绝对水平 + 历史分位"
+                        "定位情绪(见上方情绪读数), 待后续半小时切片确认趋势方向。"),
+            "action": "",
+        }
+
     # 维度A: 国家队是否有动作 (extreme/normal 视为"有动作")
     national_on = national.get("level") in ("extreme", "normal")
     # 维度B: 情绪状态 —— 用"跌停增量 + 涨停变化"综合判断
@@ -200,14 +212,16 @@ def _sentiment_state(zt, dt, delta_zt, delta_dt, trend_dt=None, trend_zt=None) -
          即使绝对数仍高, 也应视为"恐慌收敛"而非继续"踩踏"。
     """
     # 首测无增量时, 退化为绝对水平判断
+    # 注意: 阈值改用真实分位(中位54/13), 不再用主观 100/60/50;
+    #   默认返回 'warm'(中性)而非 'frozen', 避免把「信息不足」误判成「情绪冰点」
     if delta_zt is None and delta_dt is None:
-        if zt >= 100 and dt <= 10:
-            return "hot"
-        if zt >= 60 and dt <= 30:
-            return "warm"
-        if dt >= 50:
-            return "cold"
-        return "frozen"
+        if zt >= 96 and dt <= 13:
+            return "hot"      # 涨停≥P90 且 跌停≤P50 → 明显偏强
+        if zt >= 39 and dt <= 13:
+            return "warm"     # 涨停≥P25 且 跌停≤P50 → 正常偏暖
+        if dt >= 27:
+            return "cold"     # 跌停≥P75 → 明显偏弱
+        return "warm"         # 其余: 中性(信息不足时不硬判冰点)
 
     dz = delta_zt or 0
     dd = delta_dt or 0
@@ -357,25 +371,41 @@ def render_report(national: Dict, limit: Dict, index: Optional[Dict] = None) -> 
     # ---- 二、情绪与资金 ----
     lines.append("\n📊 情绪与资金")
     zt = limit.get("zt", 0); dt = limit.get("dt", 0)
-    dz = _delta_s(limit.get("delta_zt"))
-    dd = _delta_s(limit.get("delta_dt"))
+    # 首测: 不展示 delta(跨天隔离后首条无同期基准, 显示"(首测)"只会重复两遍)
+    if limit.get("is_first"):
+        dz = dd = ""
+    else:
+        dz = _delta_s(limit.get("delta_zt"))
+        dd = _delta_s(limit.get("delta_dt"))
     zb = limit.get("zb", 0)
     zt_zb = zt + zb
     zb_rate = (zb / zt_zb) if zt_zb > 0 else 0.0
-    # 情绪读数(第1点: 加定性, 降级恐慌)
-    lines.append(f"· 情绪读数: 涨停 {zt}{_zt_tag(zt)}{dz} | "
-                 f"跌停 {dt}{_dt_tag(dt)}{dd} | "
+    # 情绪读数(真实分位分档 + 盘中折算, 替代主观阈值)
+    zt_part = f"{zt}{_zt_desc(limit)}{dz}".replace("  ", " ").strip()
+    dt_part = f"{dt}{_dt_desc(limit)}{dd}".replace("  ", " ").strip()
+    lines.append(f"· 情绪读数: 涨停 {zt_part} | 跌停 {dt_part} | "
                  f"炸板 {zb}(炸板率{zb_rate:.0%}{_zb_tag(zb_rate)})")
+    # 历史参照(回答"多少家涨停是什么情绪"——给出真实分位基准)
+    ref = _hist_ref_line()
+    if ref:
+        lines.append(f"· {ref}")
     # 资金异动(降权)
     n_active = national.get("n_active", 0)
     n_total = national.get("n_total", 0)
     n_pulse = national.get("n_pulse_etf", 0)
-    lines.append(f"· 资金异动: {n_active}/{n_total} 宽基 ETF 异动, "
-                 f"{n_pulse}只同步脉冲(大资金疑似托底, 待确认)")
+    if n_pulse > 0:
+        lines.append(f"· 资金异动: {n_active}/{n_total} 宽基 ETF 异动, "
+                     f"{n_pulse}只同步脉冲(大资金疑似托底, 待确认)")
+    else:
+        lines.append(f"· 资金异动: {n_active}/{n_total} 宽基 ETF 异动, 无同步脉冲")
     # 趋势定性(第1点: 统一"弱势阴跌"口径)
-    trend = _trend_line(limit)
-    if trend:
-        lines.append(f"· 趋势定性: {trend}")
+    # 跨天隔离修复后, 每天第一条没有同期基准 → 不判趋势, 避免"跌停收敛/涨停转弱"假信号
+    if limit.get("is_first"):
+        lines.append("· 趋势定性: 今日首测(无同期切片基准), 待本轮后续对比")
+    else:
+        trend = _trend_line(limit, after_close)
+        if trend:
+            lines.append(f"· 趋势定性: {trend}")
 
     # ---- 三、核心定性(四象限结论) ----
     lines.append("\n🚨 核心定性")
@@ -401,24 +431,45 @@ def render_report(national: Dict, limit: Dict, index: Optional[Dict] = None) -> 
     return "\n".join(lines)
 
 
-def _zt_tag(zt: int) -> str:
-    """涨停定性: 局部活跃 / 情绪一般 / 冰点。"""
-    if zt >= 100:
-        return "(情绪亢奋) "
-    if zt >= 60:
-        return "(局部活跃) "
-    if zt >= 30:
+def _hist_ref_line() -> str:
+    """历史分位基准行(回答"多少家涨停算什么情绪")。
+
+    基准来自 limit_board.ZT_PCTS / DT_PCTS —— 81 个交易日全市场日线自算,
+    用中位数+分位数而非均值(均值会被 2026-11-27 涨停453家这种极端日拉高)。
+    """
+    try:
+        try:
+            from momentum.tools.limit_board import ZT_PCTS, DT_PCTS
+        except Exception:
+            from tools.limit_board import ZT_PCTS, DT_PCTS
+    except Exception:
         return ""
-    return "(情绪冰点) "
+    return (f"历史参照(近81日): 涨停 中位{ZT_PCTS['p50']}"
+            f"(P25-P75 {ZT_PCTS['p25']}-{ZT_PCTS['p75']}) | "
+            f"跌停 中位{DT_PCTS['p50']}"
+            f"(P25-P75 {DT_PCTS['p25']}-{DT_PCTS['p75']})")
 
 
-def _dt_tag(dt: int) -> str:
-    """跌停定性: 整体可控 / 偏高 / 风险释放。"""
-    if dt >= 50:
-        return "(风险释放) "
-    if dt >= 20:
-        return "(偏高) "
-    return "(整体可控) "
+def _zt_desc(limit: Dict) -> str:
+    """涨停定性: 盘中给折算估算(解决早盘累积值被判冰点), 收盘后给真实分位档。"""
+    est = limit.get("zt_est")
+    comp = limit.get("zt_completion") or 1.0
+    lb = limit.get("zt_level") or ""
+    if est is not None and comp < 0.97:
+        # 盘中: 累积累积值 -> 折算全天等效值, 明确标"约"
+        return f"({lb}, 开盘{comp:.0%}完成, 折算全天≈{est:.0f}家) "
+    return f"({lb}) " if lb else ""
+
+
+def _dt_desc(limit: Dict) -> str:
+    """跌停定性: 跌停多在尾盘聚集, 盘中不做线性折算, 仅标注"累积中"。"""
+    comp = limit.get("zt_completion") or 1.0
+    lb = limit.get("dt_level") or ""
+    if not lb:
+        return ""
+    if comp < 0.97:
+        return f"({lb}, 盘中累积中) "
+    return f"({lb}) "
 
 
 def _zb_tag(zb_rate: float) -> str:
@@ -437,6 +488,9 @@ def _stock_guidance(limit: Dict, quad: Dict) -> str:
     """
     q = quad.get("quadrant")
     max_lb = limit.get("max_lb", 0)
+    if q == "pending":
+        return ("首测观望为主, 待趋势确认后再动手; 不追高位题材股, "
+                "可先观察避险主线的承接力度。")
     if q == "divergence" or q == "risk":
         base = ("坚决不抄底跌幅榜的高位题材股(易遇「指数红盘、个股跌停」), "
                 "只做底部避险主线的低吸, 或干脆空仓。")
@@ -539,6 +593,9 @@ def _risk_line(index: Dict, limit: Dict, national: Dict, is_after_close: bool) -
     dt = limit.get("dt", 0)
     delta_dt = limit.get("delta_dt")
     national_on = national.get("level") in ("extreme", "normal")
+    # 首测不判风险方向(无同期基准, 只凭绝对数容易误报"缩量阴跌")
+    if limit.get("is_first"):
+        return ""
     # 缩量阴跌(风格裂差偏防御) + 跌停仍在累积 → 托而不举风险
     if national_on and gap is not None and gap >= STYLE_GAP_DEFENSIVE:
         if dt > 0 and (delta_dt is None or delta_dt >= 0):
@@ -560,22 +617,23 @@ def _delta_s(v: Optional[int]) -> str:
     return "→0"
 
 
-def _trend_line(limit: Dict) -> str:
+def _trend_line(limit: Dict, after_close: bool = True) -> str:
     """把趋势斜率字段转成中文趋势定性(变化方向比绝对值更重要)。
 
     微调口径(消除小矛盾):
       - 去掉「↑/↓」盘中动态符号(盘后复盘版下今天已收盘, 动态箭头无意义);
       - 不再在括号里写「跌停加速/缓慢累积」(与「弱势阴跌」定性有轻微冲突),
-        改为用「跌停数是否尾盘收敛」「涨停数是否午后回升」的客观陈述。
+        改为用「跌停数是否收敛」「涨停数是否回升」的客观陈述;
+      - 时段无关措辞: 盘中说「当前」、盘后说「尾盘」; 涨停用「较前值回升」
+        而非「午后回升」(上午切片说"午后"是错的)。
     """
     t_dt = limit.get("trend_dt")
     t_zt = limit.get("trend_zt")
     dt = limit.get("dt", 0)
+    when = "尾盘" if after_close else "当前"
 
     # 主判词: 弱势阴跌(恐慌措辞已降级) / 跌停收敛 / 跌停拐头
-    if t_dt == "worsening":
-        main = "弱势阴跌, 局部风险释放"
-    elif t_dt == "creeping":
+    if t_dt in ("worsening", "creeping"):
         main = "弱势阴跌, 局部风险释放"
     elif t_dt == "turning":
         main = "跌停拐头, 踩踏停止"
@@ -584,22 +642,21 @@ def _trend_line(limit: Dict) -> str:
     else:
         main = ""
 
-    # 客观细节陈述(替代盘中动态箭头)
+    # 客观细节陈述(替代盘中动态箭头, 且不绑定"午后"等时段词)
     detail = []
     if dt > 0:
-        # 跌停绝对水平: 高/低 分档描述尾盘收敛状态
         if t_dt in ("turning", "converging"):
-            detail.append(f"跌停数尾盘已收敛({dt}家)")
+            detail.append(f"跌停数{when}已收敛({dt}家)")
         elif t_dt == "worsening":
-            detail.append(f"跌停数尾盘仍在增加({dt}家)")
+            detail.append(f"跌停数{when}仍在增加({dt}家)")
         elif t_dt == "creeping":
-            detail.append(f"跌停数尾盘未收敛({dt}家)")
+            detail.append(f"跌停数{when}未收敛({dt}家)")
         else:
             detail.append(f"跌停 {dt}家")
     if t_zt in ("surging", "repairing"):
-        detail.append("涨停数午后小幅回升")
+        detail.append("涨停数较前值回升")
     elif t_zt == "fading":
-        detail.append("涨停数午后转弱")
+        detail.append("涨停数较前值转弱")
 
     parts = []
     if main:
