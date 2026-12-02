@@ -354,7 +354,7 @@ def test_dt_desc_intraday_accumulating():
 def test_hist_ref_line():
     """历史参照行: 用中位数+分位, 不是均值。"""
     s = _hist_ref_line()
-    assert "中位54" in s
-    assert "39-74" in s
-    assert "中位13" in s
-    assert "6-27" in s
+    assert "中位51" in s
+    assert "38-68" in s
+    assert "中位10" in s
+    assert "5-19" in s

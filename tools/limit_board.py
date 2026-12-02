@@ -53,8 +53,19 @@ _HEADERS = {"Referer": "https://quote.eastmoney.com/",
 # 关键教训: 均值会被极端日严重污染 —— 2026-11-27 涨停 453 家(主板352只涨停,
 #   经核查为真实普涨日), 单日即把涨停均值从 54 拉到 68。故情绪基准一律用
 #   中位数 + 分位数, 不用算术平均。
-ZT_PCTS = {"p10": 30, "p25": 39, "p50": 54, "p75": 74, "p90": 96, "mean": 68}
-DT_PCTS = {"p10": 3, "p25": 6, "p50": 13, "p75": 27, "p90": 70, "mean": 26}
+# ⚠️ 局限: kline_cache 只有约 4228 只(缺北交所及部分新股/次新), 故绝对值低于
+#   东财/行情软件的全市场口径约 15~20%; 但分位是同一口径下算的, 用于分档可比。
+# 🔁 2026-12-02 重算: 修正 ST 误判(旧名含*ST 的已摘帽股被按 5% 判成涨停/跌停),
+#   涨停 P50 54→51、跌停 P50 13→10; 东财历史接口只能回捞最近数日(更早返回 0),
+#   无法用东财口径重建 81 日历史, 故基线仍取 kline 口径。
+ZT_PCTS = {"p10": 30, "p25": 38, "p50": 51, "p75": 68, "p90": 91, "mean": 60}
+DT_PCTS = {"p10": 2, "p25": 5, "p50": 10, "p75": 19, "p90": 55, "mean": 19}
+
+# ST 占比尾部基准(2026-12-02 重算): ST涨停/涨停总数 中位 3%, P75 4%, P90 7%, 最大 17%。
+# 用途: ST 涨停潮 != 赚钱效应, 而是"主线缺失、资金炒垃圾股"的尾部信号。
+#   实测 ST占比 与当日全市场中位涨幅相关性 ≈0(+0.005), 与次日 ≈+0.077 → 不是反向指标,
+#   故并入情绪总分无益; 但占比 >P90(7%) 时定性提示"垃圾股行情"。
+ST_RATIO_P90 = 0.07
 
 # 热度评级阈值 (以涨停家数为刻度, 采用上述真实分位数, 替代原先的主观 200/100/60/30):
 HEAT_LEVELS = [
@@ -258,14 +269,34 @@ def _tx_symbol(code: str) -> str:
     return "sh" + c
 
 
-def _st_limit_pct(code: str) -> float:
-    """ST 股涨跌幅限制(%): 主板 5%, 创业板/科创板 20%, 北交所 30%。"""
+def _limit_of(code: str, name: str, pct: float) -> Tuple[float, bool]:
+    """判定当日涨跌幅限制(%), 以及是否按「5%板 ST」处理。
+
+    🔑 名称会过期(2026-12-02 教训): `data/stock_names.json` 是静态缓存, 摘帽股
+    仍留着 *ST 旧名。若只凭名字给 5% 限幅, 会把 +10% 的已摘帽股判成 ST 涨停
+    (实盘核到 12-01 有 15 只「ST」涨幅 >5%), 涨跌停家数会被系统性虚增。
+
+    故加价格校验: **主板 + 名字含ST + |当日涨跌幅|≤5.6%** 才认定为 5% 板;
+    一旦突破 5.6%, 说明它适用 10%(退市整理/已摘帽), 按普通股处理。
+    创业板/科创板 ST 本就是 20% 限幅, 与普通股相同, 无需特殊判断。
+
+    返回 (限幅%, 是否计为 ST)。
+    """
     c = str(code).zfill(6)
+    is_st_name = "ST" in (name or "").upper()
     if c.startswith(("300", "301", "688", "689")):
-        return 20.0
+        return 20.0, is_st_name and abs(pct) <= 20.6
     if c.startswith(("4", "8")):
-        return 30.0
-    return 5.0
+        return 30.0, is_st_name and abs(pct) <= 30.6
+    if is_st_name and abs(pct) <= 5.6:
+        return 5.0, True
+    return 10.0, False
+
+
+def _st_limit_pct(code: str, name: str = "", pct: float = 0.0) -> float:
+    """向后兼容封装: 返回 _limit_of 的限幅部分。"""
+    return _limit_of(code, name, pct)[0]
+
 
 
 def fetch_st_limit_counts() -> Dict:
@@ -283,7 +314,7 @@ def fetch_st_limit_counts() -> Dict:
     codes = list(names.keys())
     syms = [_tx_symbol(c) for c in codes]
     headers = {"Referer": "https://finance.sina.com.cn", "User-Agent": "Mozilla/5.0"}
-    got: Dict[str, Tuple[float, float]] = {}   # code -> (cur, pre)
+    got: Dict[str, Tuple[float, float, float, str]] = {}   # code -> (cur, pre, pct, 实时名)
     ok_req = 0
     batch = 60
     for i in range(0, len(syms), batch):
@@ -302,7 +333,8 @@ def fetch_st_limit_counts() -> Dict:
                 if len(p) < 40:
                     continue
                 try:
-                    got[str(p[2]).zfill(6)] = (float(p[3]), float(p[4]))
+                    got[str(p[2]).zfill(6)] = (float(p[3]), float(p[4]),
+                                               float(p[32]), str(p[1]))
                 except (TypeError, ValueError):
                     continue
         except Exception as e:
@@ -312,17 +344,23 @@ def fetch_st_limit_counts() -> Dict:
         return {"st_zt": None, "st_dt": None, "scanned": 0}
 
     st_zt = st_dt = 0
-    for code, (cur, pre) in got.items():
+    eff = 0        # 经价格校验后真正按 ST(5%板) 计的只数
+    for code, (cur, pre, pct, rt_name) in got.items():
         if cur <= 0 or pre <= 0:      # 停牌 / 无报价
             continue
-        lim = _st_limit_pct(code)
+        # 用腾讯实时名字(而非静态 names.json)判定 ST, 并做价格校验防"已摘帽"误判
+        lim, is_st = _limit_of(code, rt_name, pct)
+        if not is_st:
+            continue
+        eff += 1
         up = round(pre * (1 + lim / 100) + 1e-9, 2)
         dn = round(pre * (1 - lim / 100) + 1e-9, 2)
         if cur >= up - 0.005:
             st_zt += 1
         elif cur <= dn + 0.005:       # 含跌破跌停价(退市整理/数据跳变), 一律算极弱
             st_dt += 1
-    return {"st_zt": st_zt, "st_dt": st_dt, "scanned": len(got)}
+    return {"st_zt": st_zt, "st_dt": st_dt, "scanned": len(got), "st_effective": eff}
+
 
 
 
@@ -539,6 +577,8 @@ def build_brief() -> Dict:
     zt = None if zt_nonst is None else zt_nonst + (st_zt or 0)
     dt = None if dt_nonst is None else dt_nonst + (st_dt or 0)
     data_ok = zt is not None and dt is not None
+    # ST 涨停占比: 回答"ST涨停算不算赚钱效应"—— 不是坏事也不是好事, 是"主线缺失"的尾部信号
+    st_ratio = ((st_zt or 0) / zt) if zt else 0.0
 
     history = _load_snapshots()
     # 🔑 跨天隔离: 涨跌停是「当日重新计数」的累积值, 绝不能拿今天早盘去比昨天收盘
@@ -595,6 +635,8 @@ def build_brief() -> Dict:
         # 口径拆分: 东财(非ST) + 腾讯(ST补算) = 全市场合计
         "zt_nonst": zt_nonst, "dt_nonst": dt_nonst,
         "st_zt": st_zt, "st_dt": st_dt, "st_scanned": st_info.get("scanned", 0),
+        "st_effective": st_info.get("st_effective"),
+        "st_ratio": st_ratio, "st_ratio_high": st_ratio >= ST_RATIO_P90,
         "data_ok": data_ok,
         # 方向2新增: 近窗口累计增量 + 是否加速(用于区分「缓慢累积」vs「加速蔓延」)
         "dt_cum": t_detail["cum"], "dt_cum_slices": t_detail["slices"],

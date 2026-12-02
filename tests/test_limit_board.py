@@ -6,7 +6,7 @@ from tools.limit_board import (
     aggregate_theme, heat_level, max_lianban, top_limit_stocks,
     _delta, _delta_str, trend_dt, trend_zt, trend_dt_detail,
     zt_level, dt_level, traded_minutes, zt_completion, zt_full_day_est,
-    _st_limit_pct,
+    _st_limit_pct, _limit_of,
 )
 
 
@@ -40,18 +40,19 @@ def test_heat_level_thresholds():
 
 def test_zt_dt_level_real_pcts():
     """涨停/跌停分档走真实分位, 不是主观阈值。"""
-    assert zt_level(20)[0] == "⚪ 冰点"
-    assert zt_level(35)[0] == "🟡 偏冷"
-    assert zt_level(45)[0] == "🟡 温和"
-    assert zt_level(60)[0] == "🟢 正常偏暖"
-    assert zt_level(80)[0] == "🟢 活跃"
-    assert zt_level(120)[0] == "🔥 亢奋"
-    assert dt_level(1)[0] == "🟢 极健康"
-    assert dt_level(4)[0] == "🟢 健康"
-    assert dt_level(10)[0] == "🟢 正常"
-    assert dt_level(20)[0] == "🟡 偏弱"
-    assert dt_level(40)[0] == "🟠 恐慌"
-    assert dt_level(100)[0] == "🔴 踩踏"
+    # 2026-12-02 修正 ST 误判后重算: ZT 30/38/51/68/91, DT 2/5/10/19/55
+    assert zt_level(20)[0] == "⚪ 冰点"      # <P10 30
+    assert zt_level(35)[0] == "🟡 偏冷"      # P10-P25 30-38
+    assert zt_level(45)[0] == "🟡 温和"      # P25-P50 38-51
+    assert zt_level(60)[0] == "🟢 正常偏暖"  # P50-P75 51-68
+    assert zt_level(80)[0] == "🟢 活跃"      # P75-P90 68-91
+    assert zt_level(120)[0] == "🔥 亢奋"     # >=P90 91
+    assert dt_level(1)[0] == "🟢 极健康"     # <P10 2
+    assert dt_level(4)[0] == "🟢 健康"       # P10-P25 2-5
+    assert dt_level(8)[0] == "🟢 正常"       # P25-P50 5-10
+    assert dt_level(15)[0] == "🟡 偏弱"      # P50-P75 10-19
+    assert dt_level(30)[0] == "🟠 恐慌"      # P75-P90 19-55
+    assert dt_level(80)[0] == "🔴 踩踏"      # >=P90 55
 
 
 def test_traded_minutes_and_completion():
@@ -203,20 +204,34 @@ def test_trend_dt_detail_no_history():
 # ST 补丁 (2026-12-02: 东财涨跌停池剔 ST, 导致"跌停 0 极健康"假信号)
 # --------------------------------------------------------------------------- #
 def test_st_limit_pct_board_rules():
-    """ST 股限幅: 主板 5%, 创业板/科创板 20%, 北交所 30%。"""
-    assert _st_limit_pct("600537") == 5.0
-    assert _st_limit_pct("000056") == 5.0
-    assert _st_limit_pct("300044") == 20.0
-    assert _st_limit_pct("688270") == 20.0
-    assert _st_limit_pct("830799") == 30.0
+    """限幅判定: 主板ST 5%, 创业板/科创板 20%, 北交所 30%; 且须通过价格校验。
+
+    价格校验的意义: 名字含*ST 但当日涨幅已破 5.6% 的股票其实已摘帽/属退市整理,
+    按 5% 判会把 +10% 误算成 ST 涨停(names.json 是静态缓存, 摘帽后名称常滞后)。
+    """
+    assert _limit_of("600537", "*ST亿晶", 5.0)[0] == 5.0     # 主板ST 真5%板
+    assert _limit_of("000056", "*ST皇庭", -5.07)[0] == 5.0
+    assert _limit_of("600759", "ST洲际", 10.18)[0] == 10.0   # 名带ST但破5.6% → 按普通股
+    assert _limit_of("600759", "ST洲际", 10.18)[1] is False
+    assert _limit_of("300044", "*ST赛为", -17.9)[0] == 20.0  # 创业板ST=20%
+    assert _limit_of("688270", "ST臻镭", 6.46)[0] == 20.0
+    assert _limit_of("830799", "ST某某", 12.0)[0] == 30.0
+    assert _limit_of("600000", "浦发银行", 3.0)[0] == 10.0
 
 
 def _fake_tx(rows):
-    """构造腾讯 qt.gtimg.cn 的假响应 (rows: [(code, name, cur, pre)])。"""
+    """构造腾讯 qt.gtimg.cn 的假响应 (rows: [(code, name, cur, pre)])。
+
+    对齐真实字段: p[1]=名称 p[2]=代码 p[3]=现价 p[4]=昨收 p[32]=涨跌幅%。
+    """
     chunks = []
     for i, (code, name, cur, pre) in enumerate(rows):
         mkt = "sh" if code.startswith("6") else ("bj" if code.startswith(("4", "8")) else "sz")
-        parts = [str(i), name, code, f"{cur}", f"{pre}"] + ["0"] * 40
+        pct = (cur / pre - 1) * 100 if pre else 0.0
+        parts = [str(i), name, code, f"{cur}", f"{pre}"]
+        parts += ["0"] * 27          # 索引 5..31 填充
+        parts.append(f"{pct:.2f}")   # 索引 32 = 涨跌幅%
+        parts += ["0"] * 20
         chunks.append(f'v_{mkt}{code}="' + "~".join(parts) + '"')
     text = ";".join(chunks) + ";"
 
@@ -244,14 +259,15 @@ def test_fetch_st_limit_counts(monkeypatch):
     })
     monkeypatch.setattr(lb, "requests", _fake_tx([
         ("000056", "*ST皇庭", 2.06, 2.17),   # 主板ST, -5% 跌停
-        ("000826", "*ST启环", 0.77, 0.86),   # 跌破跌停价, 仍算极弱
+        ("000826", "*ST启环", 0.77, 0.86),   # -10.47%: 已破5.6% → 10%板(摘帽/退市整理), 不计ST
         ("300044", "*ST赛为", 1.86, 2.24),   # 创业板ST(-17%), 20%限幅下未跌停
         ("600537", "*ST亿晶", 1.47, 1.40),   # +5% 涨停
     ]))
     d = lb.fetch_st_limit_counts()
     assert d["scanned"] == 4
-    assert d["st_dt"] == 2
-    assert d["st_zt"] == 1
+    assert d["st_dt"] == 1        # 只有 000056 是真 5% 板跌停
+    assert d["st_zt"] == 1        # 600537
+    assert d["st_effective"] == 3  # 000826 破5.6%被剔除; 300044 是创业板ST(20%板)仍计ST
 
 
 def test_fetch_st_limit_counts_all_fail(monkeypatch):
@@ -300,3 +316,35 @@ def test_build_brief_no_fake_zero_on_failure(monkeypatch):
     assert b["zt_est"] is None
     assert b["zt_level"] == "" and b["dt_level"] == "⚠️ 数据缺失"
     assert "数据缺失" in b["heat"]
+
+
+def test_fetch_st_ignores_delisted_name(monkeypatch):
+    """名带ST但涨幅破5.6% → 已摘帽/退市整理, 不得计为 ST 涨停。
+
+    2026-12-01 实测有 15 只"ST"股涨幅 >5%(ST洲际+10.18%), 旧逻辑按5%判会虚增涨停。
+    """
+    import tools.limit_board as lb
+    monkeypatch.setattr(lb, "_st_name_map", lambda: {
+        "600759": "ST洲际", "600537": "*ST亿晶", "603378": "*ST亚士",
+    })
+    monkeypatch.setattr(lb, "requests", _fake_tx([
+        ("600759", "ST洲际", 1.84, 1.67),    # +10.18% → 非5%板, 剔除
+        ("603378", "*ST亚士", 3.58, 3.25),   # +10.15% → 剔除
+        ("600537", "*ST亿晶", 1.47, 1.40),   # +5.0%   → 真 ST 涨停
+    ]))
+    d = lb.fetch_st_limit_counts()
+    assert d["st_zt"] == 1
+    assert d["st_effective"] == 1      # 只认 1 只真ST
+
+
+def test_build_brief_st_ratio_tail(monkeypatch):
+    """ST占比≥P90(7%) 时打尾标: 主线缺失/炒垃圾股, 但不并进情绪分。"""
+    lb = _patch_brief_deps(monkeypatch, 40, 0, {"st_zt": 8, "st_dt": 0, "scanned": 200})
+    b = lb.build_brief()
+    assert b["zt"] == 48
+    assert abs(b["st_ratio"] - 8 / 48) < 1e-6
+    assert b["st_ratio_high"] is True
+
+    lb2 = _patch_brief_deps(monkeypatch, 40, 0, {"st_zt": 1, "st_dt": 0, "scanned": 200})
+    b2 = lb2.build_brief()
+    assert b2["st_ratio_high"] is False
