@@ -17,6 +17,25 @@ def test_sentiment_hot():
     assert _sentiment_state(80, 5, 25, -2) == "hot"
 
 
+def test_sentiment_noise_floor_small_dt_bump():
+    """跌停仅 +1~2 家(单只ST股封板)且总数低于中位 → 噪声, 不得判"恶化"。
+
+    2026-12-02 实盘回归: 涨停49/跌停8/增量+1 曾被判 cold, 进而误报"系统风险"。
+    """
+    assert _sentiment_state(49, 8, 1, 1) == "warm"
+    assert _sentiment_state(49, 8, 1, 2) == "warm"
+
+
+def test_sentiment_noise_floor_disabled_above_median():
+    """总数已高于中位(13)时, 小增量仍按恶化处理(不做无脑吞噪声)。"""
+    assert _sentiment_state(49, 20, 1, 2) == "cold"
+
+
+def test_sentiment_real_dt_surge_still_cold():
+    """真·增加(≥3家) 仍判恶化, 噪声地板不掩盖真实走弱。"""
+    assert _sentiment_state(49, 20, 1, 5) == "cold"
+
+
 def test_sentiment_cold_panic():
     """半小时跌停增量 > 20 → cold(恶化)。"""
     assert _sentiment_state(30, 60, 0, 25) == "cold"

@@ -5,6 +5,12 @@
   - getTopicZTPool: 当日实时涨停股池 (含行业板块 hybk / 连板数 lbc / 涨停统计 zttj)
   - getTopicDTPool: 当日实时跌停股池 (仅取 tc 总家数; pool 明细盘中常为空, 不依赖)
 
+🔑 ST 补丁(2026-12-02 实证): 东财涨跌停池**剔除 ST/*ST 股**(池内 ST 家数恒为 0)。
+  例: 2026-12-02 10:10 接口返回 dt=0, 但腾讯全市场扫描实为 6 家跌停(全是 *ST),
+  导致报告输出"跌停 0 极健康"这种严重低估风险的结论。
+  故本模块在 东财(非ST) 之外, 用腾讯行情对 data/stock_names.json 里的 ST 名单
+  (约 209 只) 补算 ST 涨跌停, 合计值才与历史分位基准(全市场含ST)口径一致。
+
 用途: position_monitor 每半小时触发时生成「市场热度简报」——
   1) 涨停/跌停家数 (绝对热度)
   2) 相邻两次运行的增减对比 (热度变化方向)
@@ -172,34 +178,42 @@ def _get(url: str, timeout: int = 12) -> Optional[dict]:
         return None
 
 
-def fetch_zt_pool() -> Tuple[int, List[dict]]:
-    """抓取当日实时涨停股池。返回 (总家数, 明细列表)。失败返回 (0, [])。"""
+def fetch_zt_pool() -> Tuple[Optional[int], List[dict]]:
+    """抓取当日实时涨停股池。返回 (总家数, 明细列表)。
+
+    🔑 失败时家数返回 None(**不是 0**): "接口挂了"与"真的没人涨停"必须区分,
+    否则会把数据故障渲染成"⚪ 冰冷 情绪冰点"这种反向信号。
+    """
     url = (f"https://push2ex.eastmoney.com/getTopicZTPool"
            f"?ut={_UT}&dpt=wz.ztzt&Pageindex=0&pagesize=1000&sort=fbt:asc"
            f"&date={datetime.now().strftime('%Y%m%d')}")
     d = _get(url)
     if not d:
-        return 0, []
+        return None, []
     data = d.get("data") or {}
     tc = int(data.get("tc") or 0)
     pool = data.get("pool") or []
     return tc, pool
 
 
-def fetch_dt_count() -> int:
-    """抓取当日实时跌停家数(仅取 tc, 跌停 pool 明细盘中常为空)。失败返回 0。"""
+def fetch_dt_count() -> Optional[int]:
+    """抓取当日实时跌停家数(仅取 tc, 跌停 pool 明细盘中常为空)。
+
+    失败返回 None(不是 0); 注意此值**不含 ST**(东财池剔除风险警示股),
+    实际取值请用 fetch_st_limit_counts() 补算后合计。
+    """
     url = (f"https://push2ex.eastmoney.com/getTopicDTPool"
            f"?ut={_UT}&dpt=wz.ztzt&Pageindex=0&pagesize=1000&sort=fbt:asc"
            f"&date={datetime.now().strftime('%Y%m%d')}")
     d = _get(url)
     if not d:
-        return 0
+        return None
     data = d.get("data") or {}
     return int(data.get("tc") or 0)
 
 
-def fetch_zb_count() -> int:
-    """抓取当日实时炸板家数(仅取 tc)。失败返回 0。
+def fetch_zb_count() -> Optional[int]:
+    """抓取当日实时炸板家数(仅取 tc)。失败返回 None。
 
     炸板率 = 炸板家数 / (涨停家数 + 炸板家数), 是判断"多空分歧"的关键。
     """
@@ -208,9 +222,108 @@ def fetch_zb_count() -> int:
            f"&date={datetime.now().strftime('%Y%m%d')}")
     d = _get(url)
     if not d:
-        return 0
+        return None
     data = d.get("data") or {}
     return int(data.get("tc") or 0)
+
+
+# --------------------------------------------------------------------------- #
+# ST 涨跌停补丁 (东财池不含 ST, 用腾讯行情补)
+# --------------------------------------------------------------------------- #
+_ST_NAMES_FILE = _PROJ / "data" / "stock_names.json"
+
+
+def _st_name_map() -> Dict[str, str]:
+    """返回 {code: name} 且 name 含 ST 的名单(约 200 只)。读取失败返回空 dict。"""
+    try:
+        raw = json.loads(_ST_NAMES_FILE.read_text(encoding="utf-8"))
+    except Exception as e:
+        logger.warning("[limit_board] 读 ST 名单失败: %s", e)
+        return {}
+    out = {}
+    for code, name in (raw or {}).items():
+        if "ST" in str(name).upper():
+            out[str(code).zfill(6)] = str(name)
+    return out
+
+
+def _tx_symbol(code: str) -> str:
+    c = str(code).zfill(6)
+    if c.startswith(("6", "9")):
+        return "sh" + c
+    if c.startswith(("0", "3", "2")):
+        return "sz" + c
+    if c.startswith(("4", "8")):
+        return "bj" + c
+    return "sh" + c
+
+
+def _st_limit_pct(code: str) -> float:
+    """ST 股涨跌幅限制(%): 主板 5%, 创业板/科创板 20%, 北交所 30%。"""
+    c = str(code).zfill(6)
+    if c.startswith(("300", "301", "688", "689")):
+        return 20.0
+    if c.startswith(("4", "8")):
+        return 30.0
+    return 5.0
+
+
+def fetch_st_limit_counts() -> Dict:
+    """用腾讯行情补算 ST 股的涨停/跌停家数。
+
+    返回 {'st_zt': int|None, 'st_dt': int|None, 'scanned': int}
+    失败(全部请求异常)时 st_zt/st_dt 为 None, 调用方须降级而非当 0。
+    """
+    names = _st_name_map()
+    if not names:
+        return {"st_zt": None, "st_dt": None, "scanned": 0}
+    if requests is None:
+        return {"st_zt": None, "st_dt": None, "scanned": 0}
+
+    codes = list(names.keys())
+    syms = [_tx_symbol(c) for c in codes]
+    headers = {"Referer": "https://finance.sina.com.cn", "User-Agent": "Mozilla/5.0"}
+    got: Dict[str, Tuple[float, float]] = {}   # code -> (cur, pre)
+    ok_req = 0
+    batch = 60
+    for i in range(0, len(syms), batch):
+        chunk = syms[i:i + batch]
+        try:
+            r = requests.get("https://qt.gtimg.cn/q=" + ",".join(chunk),
+                             headers=headers, timeout=10)
+            if r.status_code != 200:
+                continue
+            r.encoding = "gbk"
+            ok_req += 1
+            for line in r.text.split(";"):
+                if "~" not in line:
+                    continue
+                p = line.split("~")
+                if len(p) < 40:
+                    continue
+                try:
+                    got[str(p[2]).zfill(6)] = (float(p[3]), float(p[4]))
+                except (TypeError, ValueError):
+                    continue
+        except Exception as e:
+            logger.warning("[limit_board] ST 行情批次失败: %s", e)
+
+    if ok_req == 0:
+        return {"st_zt": None, "st_dt": None, "scanned": 0}
+
+    st_zt = st_dt = 0
+    for code, (cur, pre) in got.items():
+        if cur <= 0 or pre <= 0:      # 停牌 / 无报价
+            continue
+        lim = _st_limit_pct(code)
+        up = round(pre * (1 + lim / 100) + 1e-9, 2)
+        dn = round(pre * (1 - lim / 100) + 1e-9, 2)
+        if cur >= up - 0.005:
+            st_zt += 1
+        elif cur <= dn + 0.005:       # 含跌破跌停价(退市整理/数据跳变), 一律算极弱
+            st_dt += 1
+    return {"st_zt": st_zt, "st_dt": st_dt, "scanned": len(got)}
+
 
 
 def heat_level(zt_count: int) -> Tuple[str, str]:
@@ -404,17 +517,28 @@ def trend_zt(history: List[dict], cur_zt: int) -> Optional[str]:
 def build_brief() -> Dict:
     """构建市场热度简报数据(抓取 + 聚合 + 增减对比 + 趋势斜率 + 写快照)。
 
+    口径: zt/dt 为**全市场合计**(东财非ST池 + 腾讯ST补算), 与历史分位基准一致。
+          非ST / ST 的拆分另存 zt_nonst / dt_nonst / st_zt / st_dt, 供报告标注。
+    数据故障时 zt/dt 为 None(不再伪装成 0), data_ok=False。
+
     返回 dict: {zt, dt, zb, delta_zt, delta_dt, delta_zb, trend_dt, trend_zt,
                heat, heat_note, themes, max_lb, max_lb_n, leaders,
-               prev_zt, prev_dt, prev_zb, ts}
+               prev_zt, prev_dt, prev_zb, ts, ...}
     """
     _disable_proxy()
     now = datetime.now()
     ts = now.strftime("%Y-%m-%d %H:%M:%S")
 
-    zt, pool = fetch_zt_pool()
-    dt = fetch_dt_count()
+    zt_nonst, pool = fetch_zt_pool()
+    dt_nonst = fetch_dt_count()
     zb = fetch_zb_count()
+    # ST 补丁: 东财涨跌停池剔 ST, 不补算会得出"跌停 0 极健康"的假信号
+    st_info = fetch_st_limit_counts()
+    st_zt, st_dt = st_info.get("st_zt"), st_info.get("st_dt")
+
+    zt = None if zt_nonst is None else zt_nonst + (st_zt or 0)
+    dt = None if dt_nonst is None else dt_nonst + (st_dt or 0)
+    data_ok = zt is not None and dt is not None
 
     history = _load_snapshots()
     # 🔑 跨天隔离: 涨跌停是「当日重新计数」的累积值, 绝不能拿今天早盘去比昨天收盘
@@ -429,33 +553,49 @@ def build_brief() -> Dict:
 
     # 盘中折算: 涨停累积值 -> 全天等效值(解决"早盘22家被判冰点"的口径错配)
     # 注意: heat 也须用折算值, 否则早盘 44 家会被评成"温和"而 zt_level 是"正常偏暖", 自相矛盾
-    zt_est, zt_comp = zt_full_day_est(zt, now)
-    heat, heat_note = heat_level(zt_est if zt_est is not None else zt)
-    zt_lb, zt_pct_s = zt_level(zt_est if zt_est is not None else zt)
-    dt_lb, dt_pct_s = dt_level(dt)
+    if zt is None:
+        zt_est, zt_comp = None, 1.0
+        heat, heat_note = "⚠️ 数据缺失", "涨停池接口异常, 本次不评级(勿当情绪冰点)"
+        zt_lb, zt_pct_s = "", ""
+    else:
+        zt_est, zt_comp = zt_full_day_est(zt, now)
+        heat, heat_note = heat_level(zt_est if zt_est is not None else zt)
+        zt_lb, zt_pct_s = zt_level(zt_est if zt_est is not None else zt)
+    if dt is None:
+        dt_lb, dt_pct_s = "⚠️ 数据缺失", ""
+    else:
+        dt_lb, dt_pct_s = dt_level(dt)
 
     themes = aggregate_theme(pool)
     max_lb, max_lb_n = max_lianban(pool)
     leaders = top_limit_stocks(pool)
 
     # 趋势斜率(拐点识别, 方向2: 拉长窗口区分加速/缓慢累积)
-    t_detail = trend_dt_detail(history, dt)
+    if dt is None:
+        t_detail = {"trend": None, "cum": 0, "slices": 0, "accel": False}
+    else:
+        t_detail = trend_dt_detail(history, dt)
     t_dt = t_detail["trend"]
-    t_zt = trend_zt(history, zt)
+    t_zt = trend_zt(history, zt) if zt is not None else None
 
-    # 写快照历史(本次追加, 保留最近 N 次)
-    history.append({
-        "zt": zt, "dt": dt, "zb": zb, "ts": ts, "date": today,
-        "heat": heat,
-        "max_lb": max_lb,
-    })
-    _save_snapshots(history[-SNAPSHOT_KEEP:])
+    # 写快照历史(本次追加, 保留最近 N 次); 数据缺失时不写, 避免污染趋势基准
+    if data_ok:
+        history.append({
+            "zt": zt, "dt": dt, "zb": zb, "ts": ts, "date": today,
+            "heat": heat,
+            "max_lb": max_lb,
+        })
+        _save_snapshots(history[-SNAPSHOT_KEEP:])
 
     return {
         "zt": zt, "dt": dt, "zb": zb,
         "delta_zt": _delta(zt, prev_zt), "delta_dt": _delta(dt, prev_dt),
         "delta_zb": _delta(zb, prev_zb),
         "trend_dt": t_dt, "trend_zt": t_zt,
+        # 口径拆分: 东财(非ST) + 腾讯(ST补算) = 全市场合计
+        "zt_nonst": zt_nonst, "dt_nonst": dt_nonst,
+        "st_zt": st_zt, "st_dt": st_dt, "st_scanned": st_info.get("scanned", 0),
+        "data_ok": data_ok,
         # 方向2新增: 近窗口累计增量 + 是否加速(用于区分「缓慢累积」vs「加速蔓延」)
         "dt_cum": t_detail["cum"], "dt_cum_slices": t_detail["slices"],
         "dt_accel": t_detail["accel"],
@@ -478,11 +618,22 @@ def render_brief(b: Dict) -> str:
     """把简报数据渲染成 Bark 文本。"""
     lines = [f"🌡️ 市场热度简报 | {b['ts']}", "─" * 40]
 
-    # 涨跌停家数 + 增减对比
+    # 涨跌停家数 + 增减对比(合计口径: 非ST + ST)
     zt_d = _delta_str(b["delta_zt"])
     dt_d = _delta_str(b["delta_dt"])
-    lines.append(f"🚀 涨停 {b['zt']} 只   {zt_d}")
-    lines.append(f"💥 跌停 {b['dt']} 只   {dt_d}")
+    zt_v = "⚠️ 缺失" if b.get("zt") is None else b["zt"]
+    dt_v = "⚠️ 缺失" if b.get("dt") is None else b["dt"]
+    lines.append(f"🚀 涨停 {zt_v} 只   {zt_d}")
+    lines.append(f"💥 跌停 {dt_v} 只   {dt_d}")
+    # ST 拆分(东财池剔 ST, 不标注会让人误以为数据错)
+    comp = []
+    if b.get("st_zt"):
+        comp.append(f"ST涨停{b['st_zt']}")
+    if b.get("st_dt"):
+        comp.append(f"ST跌停{b['st_dt']}")
+    if comp:
+        lines.append(f"  (口径: 非ST 涨停{b.get('zt_nonst')}/跌停{b.get('dt_nonst')}"
+                     f" + {'/'.join(comp)})")
 
     # 热度评级
     lines.append(f"\n{b['heat']}")

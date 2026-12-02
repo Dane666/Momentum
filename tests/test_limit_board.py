@@ -6,6 +6,7 @@ from tools.limit_board import (
     aggregate_theme, heat_level, max_lianban, top_limit_stocks,
     _delta, _delta_str, trend_dt, trend_zt, trend_dt_detail,
     zt_level, dt_level, traded_minutes, zt_completion, zt_full_day_est,
+    _st_limit_pct,
 )
 
 
@@ -196,3 +197,106 @@ def test_trend_dt_detail_no_history():
     assert d["trend"] is None
     assert d["cum"] == 0
     assert d["accel"] is False
+
+
+# --------------------------------------------------------------------------- #
+# ST 补丁 (2026-12-02: 东财涨跌停池剔 ST, 导致"跌停 0 极健康"假信号)
+# --------------------------------------------------------------------------- #
+def test_st_limit_pct_board_rules():
+    """ST 股限幅: 主板 5%, 创业板/科创板 20%, 北交所 30%。"""
+    assert _st_limit_pct("600537") == 5.0
+    assert _st_limit_pct("000056") == 5.0
+    assert _st_limit_pct("300044") == 20.0
+    assert _st_limit_pct("688270") == 20.0
+    assert _st_limit_pct("830799") == 30.0
+
+
+def _fake_tx(rows):
+    """构造腾讯 qt.gtimg.cn 的假响应 (rows: [(code, name, cur, pre)])。"""
+    chunks = []
+    for i, (code, name, cur, pre) in enumerate(rows):
+        mkt = "sh" if code.startswith("6") else ("bj" if code.startswith(("4", "8")) else "sz")
+        parts = [str(i), name, code, f"{cur}", f"{pre}"] + ["0"] * 40
+        chunks.append(f'v_{mkt}{code}="' + "~".join(parts) + '"')
+    text = ";".join(chunks) + ";"
+
+    class _R:
+        status_code = 200
+        encoding = "utf-8"
+
+        @property
+        def text(self):
+            return text
+
+    class _Req:
+        @staticmethod
+        def get(*a, **kw):
+            return _R()
+    return _Req
+
+
+def test_fetch_st_limit_counts(monkeypatch):
+    """ST 跌停/涨停按各自板块限幅判定: 主板5% / 创业板ST20%。"""
+    import tools.limit_board as lb
+    monkeypatch.setattr(lb, "_st_name_map", lambda: {
+        "000056": "*ST皇庭", "000826": "*ST启环", "300044": "*ST赛为",
+        "600537": "*ST亿晶",
+    })
+    monkeypatch.setattr(lb, "requests", _fake_tx([
+        ("000056", "*ST皇庭", 2.06, 2.17),   # 主板ST, -5% 跌停
+        ("000826", "*ST启环", 0.77, 0.86),   # 跌破跌停价, 仍算极弱
+        ("300044", "*ST赛为", 1.86, 2.24),   # 创业板ST(-17%), 20%限幅下未跌停
+        ("600537", "*ST亿晶", 1.47, 1.40),   # +5% 涨停
+    ]))
+    d = lb.fetch_st_limit_counts()
+    assert d["scanned"] == 4
+    assert d["st_dt"] == 2
+    assert d["st_zt"] == 1
+
+
+def test_fetch_st_limit_counts_all_fail(monkeypatch):
+    """行情全失败 → None(不是 0), 避免渲染成"无跌停"。"""
+    import tools.limit_board as lb
+    monkeypatch.setattr(lb, "_st_name_map", lambda: {"000056": "*ST皇庭"})
+
+    class _Req:
+        @staticmethod
+        def get(*a, **kw):
+            raise RuntimeError("network down")
+    monkeypatch.setattr(lb, "requests", _Req)
+    d = lb.fetch_st_limit_counts()
+    assert d["st_dt"] is None and d["st_zt"] is None
+
+
+def _patch_brief_deps(monkeypatch, zt_ns, dt_ns, st):
+    import tools.limit_board as lb
+    monkeypatch.setattr(lb, "fetch_zt_pool", lambda: (zt_ns, _mk_pool()))
+    monkeypatch.setattr(lb, "fetch_dt_count", lambda: dt_ns)
+    monkeypatch.setattr(lb, "fetch_zb_count", lambda: 14)
+    monkeypatch.setattr(lb, "fetch_st_limit_counts", lambda: st)
+    monkeypatch.setattr(lb, "_load_snapshots", lambda: [])
+    monkeypatch.setattr(lb, "_save_snapshots", lambda h: None)
+    return lb
+
+
+def test_build_brief_merges_st(monkeypatch):
+    """合计口径 = 东财(非ST) + ST补算, 与历史分位基准(全市场含ST)一致。"""
+    lb = _patch_brief_deps(monkeypatch, 41, 0, {"st_zt": 7, "st_dt": 7, "scanned": 206})
+    b = lb.build_brief()
+    assert b["zt"] == 48 and b["dt"] == 7
+    assert b["zt_nonst"] == 41 and b["dt_nonst"] == 0
+    assert b["st_zt"] == 7 and b["st_dt"] == 7
+    assert b["data_ok"] is True
+    # 7 家跌停仍在历史中位(13)以下 → 正常, 不该被判恐慌
+    assert b["dt_level"] == "🟢 正常"
+
+
+def test_build_brief_no_fake_zero_on_failure(monkeypatch):
+    """接口挂了 → zt/dt 为 None + data_ok=False, 绝不伪装成 0(否则报"情绪冰点")。"""
+    lb = _patch_brief_deps(monkeypatch, None, None, {"st_zt": None, "st_dt": None})
+    b = lb.build_brief()
+    assert b["zt"] is None and b["dt"] is None
+    assert b["data_ok"] is False
+    assert b["zt_est"] is None
+    assert b["zt_level"] == "" and b["dt_level"] == "⚠️ 数据缺失"
+    assert "数据缺失" in b["heat"]
