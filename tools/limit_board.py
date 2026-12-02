@@ -427,7 +427,13 @@ def build_brief() -> Dict:
     prev_dt = prev.get("dt") if prev else None
     prev_zb = prev.get("zb") if prev else None
 
-    heat, heat_note = heat_level(zt)
+    # 盘中折算: 涨停累积值 -> 全天等效值(解决"早盘22家被判冰点"的口径错配)
+    # 注意: heat 也须用折算值, 否则早盘 44 家会被评成"温和"而 zt_level 是"正常偏暖", 自相矛盾
+    zt_est, zt_comp = zt_full_day_est(zt, now)
+    heat, heat_note = heat_level(zt_est if zt_est is not None else zt)
+    zt_lb, zt_pct_s = zt_level(zt_est if zt_est is not None else zt)
+    dt_lb, dt_pct_s = dt_level(dt)
+
     themes = aggregate_theme(pool)
     max_lb, max_lb_n = max_lianban(pool)
     leaders = top_limit_stocks(pool)
@@ -436,11 +442,6 @@ def build_brief() -> Dict:
     t_detail = trend_dt_detail(history, dt)
     t_dt = t_detail["trend"]
     t_zt = trend_zt(history, zt)
-
-    # 盘中折算: 涨停累积值 -> 全天等效值(解决"早盘22家被判冰点"的口径错配)
-    zt_est, zt_comp = zt_full_day_est(zt, now)
-    zt_lb, zt_pct_s = zt_level(zt_est if zt_est is not None else zt)
-    dt_lb, dt_pct_s = dt_level(dt)
 
     # 写快照历史(本次追加, 保留最近 N 次)
     history.append({
