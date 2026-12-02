@@ -2882,5 +2882,50 @@
     "weight": 0.3705,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-02",
+    "code": "002183",
+    "name": "怡 亚 通",
+    "price": 3.89,
+    "sl_price": 3.7,
+    "tp_price": 4.28,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.363,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-12-02",
+    "code": "600498",
+    "name": "烽火通信",
+    "price": 32.2,
+    "sl_price": 30.59,
+    "tp_price": 35.42,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.257,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-12-02",
+    "code": "600850",
+    "name": "电科数字",
+    "price": 13.89,
+    "sl_price": 13.2,
+    "tp_price": 15.28,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.38,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
