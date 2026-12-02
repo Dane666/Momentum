@@ -2927,5 +2927,35 @@
     "weight": 0.38,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-02",
+    "code": "002025",
+    "name": "航天电器",
+    "price": 63.24,
+    "sl_price": 60.077999999999996,
+    "tp_price": 69.56400000000001,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-02",
+    "code": "600584",
+    "name": "长电科技",
+    "price": 62.94,
+    "sl_price": 59.79,
+    "tp_price": 67.35,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-02",
+    "code": "603956",
+    "name": "威派格",
+    "price": 7.39,
+    "sl_price": 7.02,
+    "tp_price": 8.13,
+    "status": "WATCHING",
+    "type": "STRATEGY"
   }
 ]
