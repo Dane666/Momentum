@@ -2957,5 +2957,35 @@
     "tp_price": 8.13,
     "status": "WATCHING",
     "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-02",
+    "code": "002215",
+    "name": "诺普信",
+    "price": 6.66,
+    "sl_price": 5.66,
+    "tp_price": 7.66,
+    "status": "WATCHING",
+    "type": "LOW_QUALITY",
+    "support": null,
+    "pressure": null,
+    "weight": 0.5515,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-12-02",
+    "code": "002847",
+    "name": "盐津铺子",
+    "price": 36.4,
+    "sl_price": 30.94,
+    "tp_price": 41.86,
+    "status": "WATCHING",
+    "type": "LOW_QUALITY",
+    "support": null,
+    "pressure": null,
+    "weight": 0.4485,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
