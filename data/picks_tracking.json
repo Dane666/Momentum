@@ -3070,5 +3070,35 @@
     "weight": 0.2549,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-03",
+    "code": "600895",
+    "name": "张江高科",
+    "price": 29.13,
+    "sl_price": 27.673499999999997,
+    "tp_price": 32.043,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-03",
+    "code": "605318",
+    "name": "法狮龙",
+    "price": 91.4,
+    "sl_price": 86.83,
+    "tp_price": 100.54,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-03",
+    "code": "002439",
+    "name": "启明星辰",
+    "price": 15.89,
+    "sl_price": 15.1,
+    "tp_price": 17.0,
+    "status": "WATCHING",
+    "type": "STRATEGY"
   }
 ]
