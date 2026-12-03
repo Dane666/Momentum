@@ -3025,5 +3025,50 @@
     "weight": null,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-03",
+    "code": "002316",
+    "name": "亚联发展",
+    "price": 4.22,
+    "sl_price": 4.01,
+    "tp_price": 4.64,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.3488,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-12-03",
+    "code": "000545",
+    "name": "金浦钛业",
+    "price": 2.0,
+    "sl_price": 1.9,
+    "tp_price": 2.2,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.3962,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-12-03",
+    "code": "002076",
+    "name": "星光股份",
+    "price": 2.34,
+    "sl_price": 2.22,
+    "tp_price": 2.57,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.2549,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
