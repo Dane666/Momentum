@@ -3240,5 +3240,35 @@
     "weight": 0.339,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-04",
+    "code": "600809",
+    "name": "山西汾酒",
+    "price": 146.3,
+    "sl_price": 138.985,
+    "tp_price": 160.93000000000004,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-04",
+    "code": "002069",
+    "name": "獐子岛",
+    "price": 3.86,
+    "sl_price": 3.67,
+    "tp_price": 4.25,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-04",
+    "code": "002017",
+    "name": "东信和平",
+    "price": 13.83,
+    "sl_price": 13.14,
+    "tp_price": 14.8,
+    "status": "WATCHING",
+    "type": "STRATEGY"
   }
 ]
