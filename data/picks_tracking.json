@@ -2761,7 +2761,7 @@
     "weight": 0.2921,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": 2.15
+    "max_pnl": 2.75
   },
   {
     "date": "2026-11-30",
@@ -2864,7 +2864,7 @@
     "weight": 0.2518,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": 2.55
+    "max_pnl": 2.73
   },
   {
     "date": "2026-12-01",
@@ -2912,7 +2912,7 @@
     "weight": 0.363,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": -2.31
+    "max_pnl": -1.8
   },
   {
     "date": "2026-12-02",
@@ -2928,7 +2928,7 @@
     "weight": 0.257,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": -1.52
+    "max_pnl": -0.84
   },
   {
     "date": "2026-12-02",
@@ -2944,7 +2944,7 @@
     "weight": 0.38,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": 6.55,
+    "max_pnl": 6.7,
     "trail_stop": 13.89
   },
   {
@@ -2976,9 +2976,16 @@
     "price": 7.39,
     "sl_price": 7.02,
     "tp_price": 8.13,
-    "status": "WATCHING",
+    "status": "TRIGGERED",
     "type": "STRATEGY",
-    "max_pnl": 1.76
+    "max_pnl": 10.15,
+    "trail_stop": 7.57,
+    "tp_part_10": true,
+    "exit_price": 8.14,
+    "pnl_pct": 10.15,
+    "trigger_type": "TP",
+    "trigger_time": "2026-12-04 10:03:40",
+    "pnl_ratio": 10.15
   },
   {
     "date": "2026-12-02",
@@ -3010,7 +3017,7 @@
     "weight": 0.4485,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": -1.18
+    "max_pnl": -0.99
   },
   {
     "date": "2026-12-02",
@@ -3055,15 +3062,21 @@
     "price": 2.0,
     "sl_price": 1.9,
     "tp_price": 2.2,
-    "status": "WATCHING",
+    "status": "TRIGGERED",
     "type": "C_TAIL",
     "support": null,
     "pressure": null,
     "weight": 0.3962,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": 5.5,
-    "trail_stop": 2.0
+    "max_pnl": 10.0,
+    "trail_stop": 2.05,
+    "tp_part_10": true,
+    "exit_price": 2.2,
+    "pnl_pct": 10.0,
+    "trigger_type": "TP",
+    "trigger_time": "2026-12-04 10:04:10",
+    "pnl_ratio": 10.0
   },
   {
     "date": "2026-12-03",
@@ -3106,7 +3119,8 @@
     "tp_price": 100.54,
     "status": "WATCHING",
     "type": "STRATEGY",
-    "max_pnl": -0.74
+    "max_pnl": 6.88,
+    "trail_stop": 91.4
   },
   {
     "date": "2026-12-03",
@@ -3149,7 +3163,7 @@
     "weight": 0.349,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": -0.46
+    "max_pnl": -0.23
   },
   {
     "date": "2026-12-03",
@@ -3165,6 +3179,6 @@
     "weight": 0.2917,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": -0.14
+    "max_pnl": 0.53
   }
 ]
