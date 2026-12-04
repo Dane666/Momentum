@@ -3210,5 +3210,35 @@
     "regime_state": null,
     "regime_scale": null,
     "max_pnl": 0.53
+  },
+  {
+    "date": "2026-12-04",
+    "code": "600120",
+    "name": "浙江东方",
+    "price": 4.59,
+    "sl_price": 4.36,
+    "tp_price": 5.05,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.661,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-12-04",
+    "code": "002642",
+    "name": "荣联科技",
+    "price": 13.74,
+    "sl_price": 13.05,
+    "tp_price": 15.11,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.339,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
