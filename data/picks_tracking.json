@@ -2965,10 +2965,15 @@
     "price": 29.13,
     "sl_price": 27.673499999999997,
     "tp_price": 32.043,
-    "status": "WATCHING",
+    "status": "TRIGGERED",
     "type": "STRATEGY",
     "max_pnl": 7.86,
-    "trail_stop": 29.22
+    "trail_stop": 29.22,
+    "exit_price": 29.17,
+    "pnl_pct": 0.14,
+    "trigger_type": "TRAIL",
+    "trigger_time": "2026-12-07 10:01:26",
+    "pnl_ratio": 0.14
   },
   {
     "date": "2026-12-03",
@@ -3060,7 +3065,7 @@
     "weight": 0.661,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": 0.22
+    "max_pnl": 1.96
   },
   {
     "date": "2026-12-04",
@@ -3069,14 +3074,19 @@
     "price": 13.74,
     "sl_price": 13.05,
     "tp_price": 15.11,
-    "status": "WATCHING",
+    "status": "TRIGGERED",
     "type": "C_TAIL",
     "support": null,
     "pressure": null,
     "weight": 0.339,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": 0.22
+    "max_pnl": 0.22,
+    "exit_price": 12.81,
+    "pnl_pct": -6.77,
+    "trigger_type": "SL",
+    "trigger_time": "2026-12-07 10:02:21",
+    "pnl_ratio": -6.77
   },
   {
     "date": "2026-12-04",
@@ -3087,7 +3097,7 @@
     "tp_price": 160.93000000000004,
     "status": "WATCHING",
     "type": "STRATEGY",
-    "max_pnl": 0.66
+    "max_pnl": 1.75
   },
   {
     "date": "2026-12-04",
@@ -3098,7 +3108,8 @@
     "tp_price": 4.25,
     "status": "WATCHING",
     "type": "STRATEGY",
-    "max_pnl": 1.04
+    "max_pnl": 5.18,
+    "trail_stop": 3.86
   },
   {
     "date": "2026-12-04",
@@ -3107,9 +3118,14 @@
     "price": 13.83,
     "sl_price": 13.14,
     "tp_price": 14.8,
-    "status": "WATCHING",
+    "status": "TRIGGERED",
     "type": "STRATEGY",
-    "max_pnl": 0.43
+    "max_pnl": 0.43,
+    "exit_price": 13.1,
+    "pnl_pct": -5.28,
+    "trigger_type": "SL",
+    "trigger_time": "2026-12-07 10:02:47",
+    "pnl_ratio": -5.28
   },
   {
     "date": "2026-12-04",
@@ -3125,7 +3141,7 @@
     "weight": 0.2102,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": -0.59
+    "max_pnl": -0.29
   },
   {
     "date": "2026-12-04",
@@ -3141,7 +3157,7 @@
     "weight": 0.1639,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": -0.37
+    "max_pnl": 0.55
   },
   {
     "date": "2026-12-04",
@@ -3157,7 +3173,7 @@
     "weight": 0.1512,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": -0.93
+    "max_pnl": 0.0
   },
   {
     "date": "2026-12-04",
@@ -3173,7 +3189,7 @@
     "weight": 0.2495,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": 0.16
+    "max_pnl": 0.62
   },
   {
     "date": "2026-12-04",
@@ -3189,7 +3205,7 @@
     "weight": 0.2252,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": 0.0
+    "max_pnl": 2.02
   },
   {
     "date": "2026-12-04",
@@ -3206,7 +3222,7 @@
     "regime_state": null,
     "regime_scale": null,
     "hold_max_days": 20,
-    "max_pnl": 0.0
+    "max_pnl": -2.19
   },
   {
     "date": "2026-12-04",
@@ -3223,7 +3239,7 @@
     "regime_state": null,
     "regime_scale": null,
     "hold_max_days": 20,
-    "max_pnl": 0.0
+    "max_pnl": -1.92
   },
   {
     "date": "2026-12-04",
@@ -3240,7 +3256,7 @@
     "regime_state": null,
     "regime_scale": null,
     "hold_max_days": 20,
-    "max_pnl": 0.0
+    "max_pnl": -0.85
   },
   {
     "date": "2026-12-04",
@@ -3257,7 +3273,7 @@
     "regime_state": null,
     "regime_scale": null,
     "hold_max_days": 20,
-    "max_pnl": 0.0
+    "max_pnl": -0.68
   },
   {
     "date": "2026-12-04",
@@ -3274,6 +3290,6 @@
     "regime_state": null,
     "regime_scale": null,
     "hold_max_days": 20,
-    "max_pnl": 0.0
+    "max_pnl": -0.84
   }
 ]
