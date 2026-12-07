@@ -2770,17 +2770,6 @@
   },
   {
     "date": "2026-11-30",
-    "code": "603650",
-    "name": "彤程新材",
-    "price": 52.86,
-    "sl_price": 50.217,
-    "tp_price": 58.146,
-    "status": "WATCHING",
-    "type": "STRATEGY",
-    "max_pnl": 2.44
-  },
-  {
-    "date": "2026-11-30",
     "code": "600206",
     "name": "有研新材",
     "price": 44.51,
@@ -2811,102 +2800,6 @@
     "trigger_type": "SL",
     "trigger_time": "2026-12-04 11:01:49",
     "pnl_ratio": -6.89
-  },
-  {
-    "date": "2026-11-30",
-    "code": "002215",
-    "name": "诺普信",
-    "price": 6.7,
-    "sl_price": 5.7,
-    "tp_price": 7.7,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.3547,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": -0.45
-  },
-  {
-    "date": "2026-11-30",
-    "code": "000933",
-    "name": "神火股份",
-    "price": 21.55,
-    "sl_price": 18.32,
-    "tp_price": 24.78,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.3511,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": 1.11
-  },
-  {
-    "date": "2026-11-30",
-    "code": "002847",
-    "name": "盐津铺子",
-    "price": 36.38,
-    "sl_price": 30.92,
-    "tp_price": 41.84,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.2942,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": 1.48
-  },
-  {
-    "date": "2026-12-01",
-    "code": "600719",
-    "name": "大连热电",
-    "price": 5.5,
-    "sl_price": 4.67,
-    "tp_price": 6.32,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.2518,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": 2.73
-  },
-  {
-    "date": "2026-12-01",
-    "code": "002215",
-    "name": "诺普信",
-    "price": 6.67,
-    "sl_price": 5.67,
-    "tp_price": 7.67,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.3777,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": 0.15
-  },
-  {
-    "date": "2026-12-01",
-    "code": "000933",
-    "name": "神火股份",
-    "price": 21.84,
-    "sl_price": 18.56,
-    "tp_price": 25.12,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.3705,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": -0.69
   },
   {
     "date": "2026-12-02",
@@ -2949,23 +2842,6 @@
     "trigger_type": "SL",
     "trigger_time": "2026-12-04 13:03:09",
     "pnl_ratio": -5.59
-  },
-  {
-    "date": "2026-12-02",
-    "code": "600850",
-    "name": "电科数字",
-    "price": 13.89,
-    "sl_price": 13.2,
-    "tp_price": 15.28,
-    "status": "WATCHING",
-    "type": "C_TAIL",
-    "support": null,
-    "pressure": null,
-    "weight": 0.38,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": 6.77,
-    "trail_stop": 13.89
   },
   {
     "date": "2026-12-02",
@@ -3016,53 +2892,6 @@
     "trigger_type": "TP",
     "trigger_time": "2026-12-04 10:03:40",
     "pnl_ratio": 10.15
-  },
-  {
-    "date": "2026-12-02",
-    "code": "002215",
-    "name": "诺普信",
-    "price": 6.66,
-    "sl_price": 5.66,
-    "tp_price": 7.66,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.5515,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": 0.3
-  },
-  {
-    "date": "2026-12-02",
-    "code": "002847",
-    "name": "盐津铺子",
-    "price": 36.4,
-    "sl_price": 30.94,
-    "tp_price": 41.86,
-    "status": "WATCHING",
-    "type": "LOW_QUALITY",
-    "support": null,
-    "pressure": null,
-    "weight": 0.4485,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": -0.99
-  },
-  {
-    "date": "2026-12-02",
-    "code": "600582",
-    "name": "天地科技",
-    "price": 5.22,
-    "sl_price": 4.96,
-    "tp_price": 5.46,
-    "status": "PLAN",
-    "type": "VP_PULLBACK",
-    "support": 5.22,
-    "pressure": 5.46,
-    "weight": null,
-    "regime_state": null,
-    "regime_scale": null
   },
   {
     "date": "2026-12-03",
@@ -3138,7 +2967,8 @@
     "tp_price": 32.043,
     "status": "WATCHING",
     "type": "STRATEGY",
-    "max_pnl": 3.06
+    "max_pnl": 7.86,
+    "trail_stop": 29.22
   },
   {
     "date": "2026-12-03",
@@ -3159,9 +2989,14 @@
     "price": 15.89,
     "sl_price": 15.1,
     "tp_price": 17.0,
-    "status": "WATCHING",
+    "status": "TRIGGERED",
     "type": "STRATEGY",
-    "max_pnl": -0.76
+    "max_pnl": -0.76,
+    "exit_price": 15.09,
+    "pnl_pct": -5.03,
+    "trigger_type": "SL",
+    "trigger_time": "2026-12-07 09:01:50",
+    "pnl_ratio": -5.03
   },
   {
     "date": "2026-12-03",
@@ -3224,7 +3059,8 @@
     "pressure": null,
     "weight": 0.661,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": 0.22
   },
   {
     "date": "2026-12-04",
@@ -3239,7 +3075,8 @@
     "pressure": null,
     "weight": 0.339,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": 0.22
   },
   {
     "date": "2026-12-04",
@@ -3249,7 +3086,8 @@
     "sl_price": 138.985,
     "tp_price": 160.93000000000004,
     "status": "WATCHING",
-    "type": "STRATEGY"
+    "type": "STRATEGY",
+    "max_pnl": 0.66
   },
   {
     "date": "2026-12-04",
@@ -3259,7 +3097,8 @@
     "sl_price": 3.67,
     "tp_price": 4.25,
     "status": "WATCHING",
-    "type": "STRATEGY"
+    "type": "STRATEGY",
+    "max_pnl": 1.04
   },
   {
     "date": "2026-12-04",
@@ -3269,7 +3108,8 @@
     "sl_price": 13.14,
     "tp_price": 14.8,
     "status": "WATCHING",
-    "type": "STRATEGY"
+    "type": "STRATEGY",
+    "max_pnl": 0.43
   },
   {
     "date": "2026-12-04",
@@ -3284,7 +3124,8 @@
     "pressure": null,
     "weight": 0.2102,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": -0.59
   },
   {
     "date": "2026-12-04",
@@ -3299,7 +3140,8 @@
     "pressure": null,
     "weight": 0.1639,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": -0.37
   },
   {
     "date": "2026-12-04",
@@ -3314,7 +3156,8 @@
     "pressure": null,
     "weight": 0.1512,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": -0.93
   },
   {
     "date": "2026-12-04",
@@ -3329,7 +3172,8 @@
     "pressure": null,
     "weight": 0.2495,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": 0.16
   },
   {
     "date": "2026-12-04",
@@ -3344,7 +3188,8 @@
     "pressure": null,
     "weight": 0.2252,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": 0.0
   },
   {
     "date": "2026-12-04",
@@ -3360,7 +3205,8 @@
     "weight": null,
     "regime_state": null,
     "regime_scale": null,
-    "hold_max_days": 20
+    "hold_max_days": 20,
+    "max_pnl": 0.0
   },
   {
     "date": "2026-12-04",
@@ -3376,7 +3222,8 @@
     "weight": null,
     "regime_state": null,
     "regime_scale": null,
-    "hold_max_days": 20
+    "hold_max_days": 20,
+    "max_pnl": 0.0
   },
   {
     "date": "2026-12-04",
@@ -3392,7 +3239,8 @@
     "weight": null,
     "regime_state": null,
     "regime_scale": null,
-    "hold_max_days": 20
+    "hold_max_days": 20,
+    "max_pnl": 0.0
   },
   {
     "date": "2026-12-04",
@@ -3408,7 +3256,8 @@
     "weight": null,
     "regime_state": null,
     "regime_scale": null,
-    "hold_max_days": 20
+    "hold_max_days": 20,
+    "max_pnl": 0.0
   },
   {
     "date": "2026-12-04",
@@ -3424,6 +3273,7 @@
     "weight": null,
     "regime_state": null,
     "regime_scale": null,
-    "hold_max_days": 20
+    "hold_max_days": 20,
+    "max_pnl": 0.0
   }
 ]
