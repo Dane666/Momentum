@@ -3291,5 +3291,35 @@
     "regime_scale": null,
     "hold_max_days": 20,
     "max_pnl": -0.84
+  },
+  {
+    "date": "2026-12-07",
+    "code": "002076",
+    "name": "星光股份",
+    "price": 2.34,
+    "sl_price": 2.22,
+    "tp_price": 2.57,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.3897,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-12-07",
+    "code": "002612",
+    "name": "朗姿股份",
+    "price": 16.62,
+    "sl_price": 15.79,
+    "tp_price": 18.28,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.6103,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
