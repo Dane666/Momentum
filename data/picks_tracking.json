@@ -3321,5 +3321,35 @@
     "weight": 0.6103,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-07",
+    "code": "002086",
+    "name": "东方海洋",
+    "price": 5.27,
+    "sl_price": 5.006499999999999,
+    "tp_price": 5.797,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-07",
+    "code": "600132",
+    "name": "重庆啤酒",
+    "price": 44.6,
+    "sl_price": 42.37,
+    "tp_price": 48.17,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-07",
+    "code": "000729",
+    "name": "燕京啤酒",
+    "price": 12.46,
+    "sl_price": 11.84,
+    "tp_price": 13.71,
+    "status": "WATCHING",
+    "type": "STRATEGY"
   }
 ]
