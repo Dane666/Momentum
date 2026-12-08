@@ -3532,5 +3532,35 @@
     "weight": 0.3663,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-08",
+    "code": "600988",
+    "name": "赤峰黄金",
+    "price": 40.3,
+    "sl_price": 38.285,
+    "tp_price": 44.33,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-08",
+    "code": "002286",
+    "name": "保龄宝",
+    "price": 10.09,
+    "sl_price": 9.59,
+    "tp_price": 11.1,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-08",
+    "code": "600059",
+    "name": "古越龙山",
+    "price": 9.2,
+    "sl_price": 8.74,
+    "tp_price": 9.94,
+    "status": "WATCHING",
+    "type": "STRATEGY"
   }
 ]
