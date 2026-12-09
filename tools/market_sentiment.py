@@ -24,11 +24,30 @@
 """
 from __future__ import annotations
 
+import json
 import logging
+import os
 from datetime import datetime
+from pathlib import Path
 from typing import Dict, List, Optional
 
 logger = logging.getLogger("market_sentiment")
+
+# 分时缓存目录: 缓存「最近交易日」的指数分时累计成交额, 供次日「同时段」对比。
+# 路径与 data/index_daily_cache 平行, 语义一致(跨运行持久化)。
+_PROJ = Path(__file__).resolve().parent.parent
+_MINUTE_CACHE_DIR = _PROJ / "data" / "index_minute_cache"
+
+# 指数代码 -> 腾讯 symbol 前缀(显式映射; 上证 000001 与深市个股 000001 冲突,
+# 不能用「按首字母判沪/深」的通用逻辑)。
+_INDEX_SYMBOL = {
+    "000001": "sh000001",   # 上证指数
+    "399001": "sz399001",   # 深证成指
+    "399006": "sz399006",   # 创业板指
+    "000300": "sh000300",   # 沪深300
+    "000016": "sh000016",   # 上证50
+    "000688": "sh000688",   # 科创50
+}
 
 
 # --------------------------------------------------------------------------- #
@@ -577,27 +596,234 @@ def _theme_guidance(limit: Dict) -> str:
     return f"主线题材: {top}{lb_s}。"
 
 
+def _traded_minutes(ts: Optional[str] = None) -> Optional[int]:
+    """由盘中时间戳(YYYYMMDDHHMMSS)或当前时间计算已开盘分钟数。
+
+    返回 None 表示不在连续竞价时段(无法可靠外推)。
+    与 national_team_monitor.calc_daily_metrics 的时间归一化口径一致。
+    """
+    try:
+        if ts:
+            h = int(ts[8:10]); m = int(ts[10:12])
+        else:
+            now = datetime.now(); h = now.hour; m = now.minute
+        cur = h * 60 + m
+        am_s, am_e = 9 * 60 + 30, 11 * 60 + 30   # 09:30~11:30
+        pm_s, pm_e = 13 * 60, 15 * 60            # 13:00~15:00
+        if cur < am_s:
+            return None  # 未开盘
+        traded = 0
+        if cur >= am_s:
+            traded += min(cur, am_e) - am_s
+        if cur >= pm_s:
+            traded += min(cur, pm_e) - pm_s
+        return traded
+    except Exception:
+        return None
+
+
+# --------------------------------------------------------------------------- #
+# 指数分时缓存: 供「较昨日同时段」精确对比(方案①)
+# --------------------------------------------------------------------------- #
+def _fetch_index_minute(code: str) -> List[Dict]:
+    """拉取当日指数分时, 返回 [{"t": "0930", "amt": 累计成交额元}, ...](升序)。
+
+    数据源: 腾讯分时 web.ifzq.gtimg.cn/appstock/app/minute/query。
+    仅返回当日分时(该接口不支持历史日期), 失败返回 []。
+    """
+    import urllib.request
+    sym = _INDEX_SYMBOL.get(code)
+    if not sym:
+        return []
+    try:
+        url = f"https://web.ifzq.gtimg.cn/appstock/app/minute/query?code={sym}"
+        req = urllib.request.Request(url, headers={
+            "User-Agent": "Mozilla/5.0", "Referer": "https://gu.qq.com/"})
+        d = json.loads(urllib.request.urlopen(req, timeout=12).read().decode("utf-8", "ignore"))
+        data = d.get("data", {}).get(sym, {})
+        inner = data.get("data", {}) if isinstance(data.get("data"), dict) else {}
+        arr = inner.get("data", []) or []
+        out = []
+        for s in arr:
+            parts = str(s).split()
+            if len(parts) < 4:
+                continue
+            # '0930 3630.07 4134536 5650289833.00'
+            try:
+                amt = float(parts[3])  # 累计成交额(元)
+            except (TypeError, ValueError):
+                continue
+            out.append({"t": parts[0], "amt": amt})
+        return out
+    except Exception as e:
+        logger.warning("[market_sentiment] index minute fetch error %s: %s", code, e)
+        return []
+
+
+def _cache_minute(code: str, points: List[Dict]) -> None:
+    """把当日分时序列写盘(按日期分文件, 供日后「同时段」对比)。
+
+    写入 `{code}/{YYYY-MM-DD}.json`, 与昨日文件隔离, 盘中反复刷新不影响昨日基准。
+    失败静默(缓存属增强, 不阻塞报告)。
+    """
+    if not points:
+        return
+    try:
+        today = datetime.now().strftime("%Y-%m-%d")
+        day_dir = _MINUTE_CACHE_DIR / code
+        day_dir.mkdir(parents=True, exist_ok=True)
+        fp = day_dir / f"{today}.json"
+        payload = {"date": today, "points": points}
+        fp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    except Exception as e:
+        logger.warning("[market_sentiment] cache minute %s error: %s", code, e)
+
+
+def _load_prev_same_time(code: str, hhmm: str) -> Optional[float]:
+    """读「最近一个非今日交易日」的分时, 返回 ≤ hhmm 的最近时刻累计成交额(元)。
+
+    无缓存 / 缓存为空 / 找不到同时刻 → None(调用方降级)。
+    hhmm 格式如 "1005"; 分时点 t 如 "0930"/"1037"。
+    """
+    try:
+        today = datetime.now().strftime("%Y-%m-%d")
+        day_dir = _MINUTE_CACHE_DIR / code
+        if not day_dir.exists():
+            return None
+        # 找 < 今日 的最近一个交易日缓存文件(按日期倒序)
+        files = sorted(
+            (f for f in day_dir.iterdir() if f.suffix == ".json" and f.stem < today),
+            reverse=True)
+        if not files:
+            return None
+        data = json.loads(files[0].read_text(encoding="utf-8"))
+        points = data.get("points") or []
+        if not points:
+            return None
+        best = None
+        for p in points:
+            t = str(p.get("t", ""))
+            if t and t <= hhmm:
+                best = p.get("amt")
+            else:
+                break
+        return best if best is not None else None
+    except Exception as e:
+        logger.warning("[market_sentiment] load prev minute %s error: %s", code, e)
+        return None
+
+
+def _hhmm_from_ts(ts: Optional[str]) -> Optional[str]:
+    """从时间戳 YYYYMMDDHHMMSS 提取 HHMM(如 "1005")。失败回退当前时间。"""
+    try:
+        if ts and len(ts) >= 12:
+            return ts[8:12]
+        return datetime.now().strftime("%H%M")
+    except Exception:
+        return None
+
+
 def _amount_line(index: Dict) -> str:
-    """成交额读数: 沪市+深市合计, 判断放量/缩量(新增字段展示)。"""
+    """成交额读数: 沪市+深市合计, 优先「较昨日同时段」精确对比, 否则降级外推。
+
+    背景(2026-12-09 修订): 原实现把「当日累计成交额」硬套绝对阈值(<2万亿=缩量)
+    做定性, 问题在于 10:05 这种偏早时点拿「已有量 × 240 ÷ 已开盘分钟」线性外推,
+    时间越靠前越偏大, 且开盘半小时后量能是否衰减尚未展开, 此时盖「缩量」章等于
+    用最不可靠的时间窗口下结论。
+
+    方案①(首选): 用本地缓存「最近交易日」分时, 拿「昨日同一时刻」累计成交额
+      做精确对比——今日 HHMM 累计 vs 缓存里同日 HHMM 累计, 得放/缩量 X%。
+      分时基准由盘后 eod_analysis 调 persist_today_minute() 固化入库(收盘后
+      抓当日完整 240 分钟分时), 盘中只读不写; 首日/缓存缺失时降级方案②③。
+    方案②③(降级): 无昨日参照时, 用分段外推(开盘半小时集中度 27.6%)给「预估
+      全天区间」, 标注「盘中外推误差较大、仅方向参考」; 开盘 ≤60 分钟(10:30 前)
+      标注「偏早、待确认」, 不盖「缩量」章。
+    """
     sh = index.get("000001")
     sz = index.get("399001")
     amts = []
+    ts = None
     if sh and sh.get("amount"):
         amts.append(sh["amount"])
+        ts = sh.get("ts") or ts
     if sz and sz.get("amount"):
         amts.append(sz["amount"])
+        ts = sz.get("ts") or ts
     if not amts:
         return ""
-    total_wan = sum(amts)          # 万元
-    total_yi = total_wan / 10000.0  # 亿元
-    # 量能定性: <2万亿缩量, 2~2.5万亿正常, >2.5万亿放量(经验阈值)
-    if total_yi < 20000:
-        vol_tag = "(缩量)"
-    elif total_yi > 25000:
-        vol_tag = "(放量)"
+    total_wan = sum(amts)             # 万元
+    total_yi = total_wan / 10000.0    # 亿元
+    total_yuan = total_wan * 10000.0  # 元(与分时缓存单位一致)
+
+    # 已开盘分钟数(来自实时时间戳 ts, 兜底当前系统时间)
+    traded = _traded_minutes(ts)
+    hhmm = _hhmm_from_ts(ts)
+
+    # ---- 方案①: 昨日同时段精确对比(优先) ----
+    # 分时基准由盘后 eod_analysis 固化(见 persist_today_minute), 盘中只读不写,
+    # 避免每 30 分钟一次运行反复污染基准。
+    prev_total = 0.0
+    prev_ok = 0
+    for code in ("000001", "399001"):
+        if not index.get(code):
+            continue
+        prev_amt = _load_prev_same_time(code, hhmm) if hhmm else None
+        if prev_amt is not None:
+            prev_total += prev_amt
+            prev_ok += 1
+
+    if prev_ok == 2 and prev_total > 0 and hhmm:
+        prev_yi = prev_total / 1e8    # 昨日同时段(元 -> 亿元)
+        rel = (total_yi - prev_yi) / prev_yi * 100.0
+        if rel <= -10:
+            vol_s = f"较昨日同时段({hhmm[:2]}:{hhmm[2:]})缩量约 {abs(rel):.0f}%"
+        elif rel >= 10:
+            vol_s = f"较昨日同时段({hhmm[:2]}:{hhmm[2:]})放量约 {rel:.0f}%"
+        else:
+            vol_s = f"较昨日同时段({hhmm[:2]}:{hhmm[2:]})基本持平"
+        return (f"两市成交额 {total_yi:.0f} 亿({vol_s}; 昨日同时段 {prev_yi:.0f} 亿)。")
+
+    # ---- 方案②③: 无昨日参照时降级为分段外推 + 待确认 ----
+    if traded is None or traded <= 0:
+        return f"两市成交额 {total_yi:.0f} 亿"
+
+    # 分段外推(避免线性外推越早越偏大): 开盘 30 分钟集中度 27.6%
+    OPEN_30_SHARE = 0.276
+    if traded <= 30:
+        frac = OPEN_30_SHARE * (traded / 30.0)
     else:
-        vol_tag = "(量能正常)"
-    return f"两市成交额 {total_yi:.0f} 亿{vol_tag}"
+        frac = OPEN_30_SHARE + (1 - OPEN_30_SHARE) * (traded - 30) / 210.0
+    ext = total_yi / frac if frac > 0 else total_yi * 240.0 / traded
+    ext_lo = ext * 0.88
+    ext_hi = ext * 1.12
+
+    if traded <= 60:
+        return (f"两市成交额 {total_yi:.0f} 亿(开盘 {traded} 分钟, 偏早)。"
+                f"按当前速率估算全天约 {ext_lo:.0f}—{ext_hi:.0f} 亿, "
+                f"但早盘估算误差较大、仅作方向参考; 开盘半小时后量能仍在释放, "
+                f"是否全天放量/缩量需看 10:30—11:00 的衰减斜率。")
+
+    return (f"两市成交额 {total_yi:.0f} 亿(开盘 {traded} 分钟)。"
+            f"按当前速率估算全天约 {ext_lo:.0f}—{ext_hi:.0f} 亿"
+            f"(盘中外推误差较大, 仅方向参考)。")
+
+
+def persist_today_minute() -> int:
+    """盘后固化「当日指数分时」为次日同时段对比基准(供 eod_analysis 调用)。
+
+    收盘后(≥15:00)抓上证/深证成指当日完整分时, 写入
+    data/index_minute_cache/{code}/{YYYY-MM-DD}.json, 由 eod-analysis.yml git
+    提交入库。盘中不调用此函数(盘中分时未走完, 且会污染基准)。
+
+    返回成功写入的指数个数(0/1/2), 失败静默返回 0(固化属增强, 不阻塞盘后报告)。
+    """
+    ok = 0
+    for code in ("000001", "399001"):
+        pts = _fetch_index_minute(code)
+        if pts:
+            _cache_minute(code, pts)
+            ok += 1
+    return ok
 
 
 def _etf_guidance(index: Dict, national: Dict) -> str:

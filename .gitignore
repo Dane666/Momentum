@@ -38,3 +38,11 @@ tasks/**/output/*.parquet
 data/index_daily_cache/
 # 个股行业/板块实时缓存(由 tools/style_gate.py 运行时生成, 可再生): 不入 git
 data/industry_cache/
+
+# ---- 指数分时基准: 入库(勿忽略) ----
+# 方案①「较昨日同时段」对比依赖 data/index_minute_cache/{code}/{date}.json,
+# 由盘后 eod_analysis 固化 + git 提交(同 data/limit_board_snapshot.json 模式)。
+# 若被忽略, CI 缺基准 → _load_prev_same_time 静默返回 None → 对比永久退化为
+# 分段外推(缩量/放量判断失去参照系)。见 2026-12-09 优化。
+!data/index_minute_cache/
+!data/index_minute_cache/**

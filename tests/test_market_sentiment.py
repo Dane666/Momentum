@@ -358,3 +358,81 @@ def test_hist_ref_line():
     assert "38-68" in s
     assert "中位10" in s
     assert "5-19" in s
+
+
+# --------------------------------------------------------------------------- #
+# 成交额字段(2026-12-09 优化): 同时段对比 vs 分段外推降级
+# --------------------------------------------------------------------------- #
+import tempfile
+
+
+def _tmp_cache_dir(monkeypatch):
+    """创建隔离的临时缓存目录并 monkeypatch 到模块常量(避免 tmp_path 沙箱冲突)。"""
+    import tools.market_sentiment as ms
+    d = tempfile.mkdtemp(prefix="ms_minute_cache_")
+    import pathlib
+    monkeypatch.setattr(ms, "_MINUTE_CACHE_DIR", pathlib.Path(d))
+    return pathlib.Path(d)
+
+
+def test_traded_minutes_intraday():
+    """已开盘分钟数: 上午/午休/下午正确计算。"""
+    from tools.market_sentiment import _traded_minutes
+    assert _traded_minutes("20261209100500") == 35   # 10:05 → 35 分钟
+    assert _traded_minutes("20261209113000") == 120  # 11:30 上午收盘
+    assert _traded_minutes("20261209120000") == 120  # 12:00 午休(不计下午)
+    assert _traded_minutes("20261209140000") == 180  # 14:00 → 120+60
+    assert _traded_minutes("20261209090000") is None  # 未开盘
+
+
+def test_amount_line_same_time_compare(monkeypatch):
+    """方案①: 有昨日基准时, 输出「较昨日同时段放/缩量 X%」。"""
+    import json
+    import tools.market_sentiment as ms
+    cache = _tmp_cache_dir(monkeypatch)
+    # 构造昨日基准(2026-12-08)
+    for code, amt in (("000001", 3000e8), ("399001", 3200e8)):
+        d = cache / code
+        d.mkdir()
+        (d / "2026-12-08.json").write_text(json.dumps({
+            "date": "2026-12-08",
+            "points": [{"t": "0930", "amt": 50e8}, {"t": "1005", "amt": amt}],
+        }))
+    # 今日 10:05 合计 5400 亿 vs 昨日同时段 6200 亿 → 缩量 13%
+    idx = {
+        "000001": {"name": "上证指数", "amount": 28000000, "ts": "20261209100500"},
+        "399001": {"name": "深证成指", "amount": 26000000, "ts": "20261209100500"},
+    }
+    s = ms._amount_line(idx)
+    assert "较昨日同时段(10:05)缩量约 13%" in s
+    assert "6200 亿" in s
+
+
+def test_amount_line_fallback_no_baseline(monkeypatch):
+    """方案②③: 无昨日基准时, 降级为分段外推 + 偏早待确认(不盖「缩量」章)。"""
+    import tools.market_sentiment as ms
+    _tmp_cache_dir(monkeypatch)  # 空目录 = 无基准
+    idx = {
+        "000001": {"name": "上证指数", "amount": 28000000, "ts": "20261209100500"},
+        "399001": {"name": "深证成指", "amount": 26000000, "ts": "20261209100500"},
+    }
+    s = ms._amount_line(idx)
+    assert "偏早" in s            # 10:05 属于偏早待确认
+    assert "10:30—11:00" in s     # 提示看衰减斜率
+    assert "(缩量)" not in s      # 不盖「缩量」的定性章
+    assert "(放量)" not in s      # 不盖「放量」的定性章
+    assert "待确认" in s or "是否全天" in s  # 保留待确认的审慎措辞
+
+
+def test_load_prev_skips_today(monkeypatch):
+    """缓存里只有「今日」文件时, 不得当作昨日基准(避免盘中刷新污染)。"""
+    import json
+    import tools.market_sentiment as ms
+    cache = _tmp_cache_dir(monkeypatch)
+    from datetime import datetime
+    today = datetime.now().strftime("%Y-%m-%d")
+    d = cache / "000001"
+    d.mkdir()
+    (d / f"{today}.json").write_text(json.dumps({
+        "date": today, "points": [{"t": "1005", "amt": 9999e8}]}))
+    assert ms._load_prev_same_time("000001", "1005") is None

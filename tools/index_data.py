@@ -162,6 +162,7 @@ def fetch_index_realtime(codes: Optional[List[str]] = None) -> Dict[str, dict]:
                 "chg_pct": float(p[32]),
                 "amount": float(p[37]),   # 成交额(万元)
                 "vol": float(p[36]),      # 成交量(手)
+                "ts": p[30].strip() if len(p) > 30 and p[30] else "",  # 时间戳 YYYYMMDDHHMMSS
             }
         except (TypeError, ValueError):
             continue
