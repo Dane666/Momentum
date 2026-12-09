@@ -3622,5 +3622,20 @@
     "weight": 0.313,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-09",
+    "code": "000860",
+    "name": "顺鑫农业",
+    "price": 11.69,
+    "sl_price": 11.11,
+    "tp_price": 12.9,
+    "status": "PLAN",
+    "type": "VP_PULLBACK",
+    "support": 11.69,
+    "pressure": 12.9,
+    "weight": null,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
