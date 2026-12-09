@@ -813,16 +813,29 @@ def persist_today_minute() -> int:
 
     收盘后(≥15:00)抓上证/深证成指当日完整分时, 写入
     data/index_minute_cache/{code}/{YYYY-MM-DD}.json, 由 eod-analysis.yml git
-    提交入库。盘中不调用此函数(盘中分时未走完, 且会污染基准)。
+    提交入库。
 
-    返回成功写入的指数个数(0/1/2), 失败静默返回 0(固化属增强, 不阻塞盘后报告)。
+    守卫(2026-12-09 修复): 盘中触发会抓到「截至当前」的残缺分时(如 10:51 仅
+    82 点), 污染次日对比基准。故加两道校验:
+      ① 时间守卫: 当前时刻 < 15:00 直接跳过(未收盘);
+      ② 完整性守卫: 分时点数 < 235(全天 240 分钟)视为不完整, 拒绝固化。
+    返回成功写入的指数个数(0/1/2), 失败/未收盘/不完整返回 0。
     """
+    # ① 时间守卫: 未收盘不固化(避免盘中残缺分时入库)
+    now = datetime.now()
+    if now.hour < 15:
+        logger.info("[market_sentiment] persist_today_minute skipped: before close (%s)", now.strftime("%H:%M"))
+        return 0
+
     ok = 0
     for code in ("000001", "399001"):
         pts = _fetch_index_minute(code)
-        if pts:
+        # ② 完整性守卫: 全天 240 分钟, 要求 ≥235 点(容差)才算完整收盘分时
+        if pts and len(pts) >= 235:
             _cache_minute(code, pts)
             ok += 1
+        else:
+            logger.warning("[market_sentiment] persist_today_minute %s incomplete (%d points), skip", code, len(pts))
     return ok
 
 

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """market_sentiment 四象限交叉判断单元测试 (纯逻辑, 不依赖网络)。"""
 import pytest
+from datetime import datetime
 
 from tools.market_sentiment import (
     classify_quadrant, _sentiment_state, detect_anomalies, render_report,
@@ -436,3 +437,31 @@ def test_load_prev_skips_today(monkeypatch):
     (d / f"{today}.json").write_text(json.dumps({
         "date": today, "points": [{"t": "1005", "amt": 9999e8}]}))
     assert ms._load_prev_same_time("000001", "1005") is None
+
+
+def test_persist_guard_before_close(monkeypatch):
+    """persist_today_minute 收盘守卫: 15:00 前不固化(避免盘中残缺分时入库)。"""
+    import tools.market_sentiment as ms
+    _tmp_cache_dir(monkeypatch)
+    # monkeypatch datetime.now 为盘中 10:30(绕过网络, 直接断言早退)
+    class _FakeDT(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 9, 10, 30, 0)
+    monkeypatch.setattr(ms, "datetime", _FakeDT)
+    assert ms.persist_today_minute() == 0
+
+
+def test_persist_guard_incomplete(monkeypatch):
+    """persist_today_minute 完整性守卫: 分时点数 <235 不固化。"""
+    import tools.market_sentiment as ms
+    cache = _tmp_cache_dir(monkeypatch)
+    class _FakeDT(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 9, 16, 0, 0)
+    monkeypatch.setattr(ms, "datetime", _FakeDT)
+    # mock 抓取返回 82 个残缺点(不是完整 240)
+    monkeypatch.setattr(ms, "_fetch_index_minute",
+                        lambda code: [{"t": "0930", "amt": 1e9}] * 82)
+    assert ms.persist_today_minute() == 0  # 不完整, 拒绝固化
