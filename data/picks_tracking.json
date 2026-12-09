@@ -3158,7 +3158,7 @@
     "weight": 0.2567,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": 4.27
+    "max_pnl": 4.57
   },
   {
     "date": "2026-12-07",
@@ -3275,7 +3275,7 @@
     "regime_state": null,
     "regime_scale": null,
     "hold_max_days": 20,
-    "max_pnl": 1.01
+    "max_pnl": 2.68
   },
   {
     "date": "2026-12-08",
@@ -3368,7 +3368,7 @@
     "tp_price": 44.33,
     "status": "WATCHING",
     "type": "STRATEGY",
-    "max_pnl": -2.61
+    "max_pnl": 0.15
   },
   {
     "date": "2026-12-08",
@@ -3393,9 +3393,14 @@
     "price": 9.2,
     "sl_price": 8.74,
     "tp_price": 9.94,
-    "status": "WATCHING",
+    "status": "TRIGGERED",
     "type": "STRATEGY",
-    "max_pnl": -0.33
+    "max_pnl": -0.33,
+    "exit_price": 8.69,
+    "pnl_pct": -5.54,
+    "trigger_type": "SL",
+    "trigger_time": "2026-12-09 10:34:53",
+    "pnl_ratio": -5.54
   },
   {
     "date": "2026-12-08",
@@ -3427,7 +3432,7 @@
     "weight": 0.1926,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": 2.97
+    "max_pnl": 4.98
   },
   {
     "date": "2026-12-08",
@@ -3459,6 +3464,6 @@
     "weight": 0.387,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": -0.41
+    "max_pnl": -0.13
   }
 ]
