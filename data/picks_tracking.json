@@ -3517,5 +3517,35 @@
     "weight": 0.2942,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-09",
+    "code": "603268",
+    "name": "松发股份",
+    "price": 197.69,
+    "sl_price": 187.8055,
+    "tp_price": 217.459,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-09",
+    "code": "600583",
+    "name": "海油工程",
+    "price": 7.12,
+    "sl_price": 6.76,
+    "tp_price": 7.69,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-09",
+    "code": "002222",
+    "name": "福晶科技",
+    "price": 56.48,
+    "sl_price": 53.66,
+    "tp_price": 62.13,
+    "status": "WATCHING",
+    "type": "STRATEGY"
   }
 ]
