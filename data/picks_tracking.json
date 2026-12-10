@@ -3788,5 +3788,35 @@
     "weight": 0.3007,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-10",
+    "code": "002339",
+    "name": "积成电子",
+    "price": 6.92,
+    "sl_price": 6.574,
+    "tp_price": 7.612,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-10",
+    "code": "003010",
+    "name": "若羽臣",
+    "price": 33.03,
+    "sl_price": 31.38,
+    "tp_price": 35.34,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-10",
+    "code": "600571",
+    "name": "信雅达",
+    "price": 10.89,
+    "sl_price": 10.35,
+    "tp_price": 11.65,
+    "status": "WATCHING",
+    "type": "STRATEGY"
   }
 ]
