@@ -287,15 +287,3 @@ def run():
                     national['n_active'], national['n_total'], national['level'], idx_s)
     except Exception as e:
         logger.warning("[Monitor] 市场情绪雷达生成失败(跳过): %s", e)
-
-    # ---- 收盘后固化指数分时基准(供次日盘中「较昨日同时段」对比) ----
-    # persist_today_minute 自带时间守卫(now<15:00 跳过)与完整性守卫(<235点拒绝),
-    # 故盘中每半小时调用是安全的(自动跳过), 仅收盘后(≥15:00)那一轮会真正固化。
-    # 触发依赖 cron-job.org 在 15:05 CST 补发一次 workflow_dispatch(见 position-monitor.yml)。
-    try:
-        from momentum.tools.market_sentiment import persist_today_minute
-        n = persist_today_minute()
-        if n:
-            logger.info("[Monitor] 收盘后固化指数分时基准: %d/2 指数", n)
-    except Exception as e:
-        logger.warning("[Monitor] 固化分时基准失败(跳过): %s", e)

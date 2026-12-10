@@ -172,9 +172,29 @@ jobs:
         if: steps.calendar.outputs.is_open == 'true'
         run: python tools/volume_price_scan.py
 
+      - name: Persist index minute baseline (收盘后固化指数分时, 供次日「较昨日同时段」对比)
+        # 方案①「较昨日同时段」对比依赖 data/index_minute_cache/{code}/{date}.json 基准。
+        # 本 workflow 在 15:30 CST(cron-job.org 精确触发, 收盘后)运行, 是固化当日完整分时
+        # 的正确时点; 腾讯分时接口仅当日、不支持历史日期, 故必须在当天收盘后立刻固化。
+        # (注: 原挂在 eod-analysis, 但其 GitHub schedule 漂移到次日凌晨, 抓不到昨日分时,
+        #   故改由本 workflow 固化。persist_today_minute 自带时间+完整性守卫, 幂等安全。)
+        if: steps.calendar.outputs.is_open == 'true'
+        run: |
+          python <<'PY'
+          import sys; from pathlib import Path; p=Path('.').resolve()
+          sys.path.insert(0, str(p.parent))
+          import importlib.util
+          spec=importlib.util.spec_from_file_location('momentum', p/'__init__.py', submodule_search_locations=[str(p)])
+          m=importlib.util.module_from_spec(spec); sys.modules['momentum']=m; spec.loader.exec_module(m)
+          from tools.market_sentiment import persist_today_minute
+          n = persist_today_minute()
+          print(f"[VPScan] persist index minute baseline: {n}/2 indexes")
+          PY
+
       - name: Push plan pool (PLAN) to repo
         # 把 CI 登记的价量 PLAN 写回仓库, 使 GitHub 上的 data/picks_tracking.json 能体现
         # "出现 -> 5天后被 expire_old_picks 清理" 的真实效果.
+        # 同时提交收盘后固化的指数分时基准(供次日「较昨日同时段」对比).
         # ⚠️ 顺序必须是 commit -> pull --rebase --autostash -> push:
         #    2026-11-11 实测, 先 pull 会因暂存区有未提交改动直接报
         #    "cannot pull with rebase: Your index contains uncommitted changes" (exit 128),
@@ -183,5 +203,5 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add data/picks_tracking.json 2>/dev/null || true
+          git add data/picks_tracking.json data/index_minute_cache/ 2>/dev/null || true
           if git diff --cached --quiet; then echo "No changes"; else git commit -m "auto: volume-price scan plan pool" && git pull --rebase --autostash origin main && git push origin main; fi
