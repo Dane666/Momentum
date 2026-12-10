@@ -465,3 +465,26 @@ def test_persist_guard_incomplete(monkeypatch):
     monkeypatch.setattr(ms, "_fetch_index_minute",
                         lambda code: [{"t": "0930", "amt": 1e9}] * 82)
     assert ms.persist_today_minute() == 0  # 不完整, 拒绝固化
+
+
+def test_persist_success_after_close(monkeypatch):
+    """persist_today_minute 正向: 收盘后 + 完整分时(≥235点) → 成功固化 2/2。"""
+    import json
+    import tools.market_sentiment as ms
+    cache = _tmp_cache_dir(monkeypatch)
+    class _FakeDT(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 10, 15, 5, 0)
+    monkeypatch.setattr(ms, "datetime", _FakeDT)
+    # mock 抓取返回完整 240 点(全天连续竞价 09:30~15:00 共 240 分钟)
+    pts = [{"t": f"{i:04d}", "amt": 1e9} for i in range(240)]
+    monkeypatch.setattr(ms, "_fetch_index_minute", lambda code: pts)
+    assert ms.persist_today_minute() == 2
+    # 验证两个指数文件都按「当日日期」写入
+    for code in ("000001", "399001"):
+        fp = cache / code / "2026-12-10.json"
+        assert fp.exists()
+        d = json.loads(fp.read_text(encoding="utf-8"))
+        assert d["date"] == "2026-12-10"
+        assert len(d["points"]) == len(pts)

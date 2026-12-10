@@ -68,32 +68,16 @@ jobs:
           m=importlib.util.module_from_spec(spec);sys.modules['momentum']=m;spec.loader.exec_module(m)
           from tools.eod_analysis import run; run()
           PY
-      - name: Persist index minute baseline (固化当日分时, 供次日「同时段」对比)
-        # 方案①: 收盘后抓上证/深证成指当日完整分时, 写 data/index_minute_cache/,
-        # 由下方 git 提交入库。position_monitor 盘中读此基准做「较昨日同时段」对比。
-        if: >
-          github.event_name != 'schedule' ||
-          (github.event_name == 'schedule' && steps.calendar.outputs.is_open == 'true')
-        run: |
-          python <<'PY'
-          import sys; from pathlib import Path; p=Path('.').resolve()
-          sys.path.insert(0,str(p.parent))
-          import importlib.util
-          spec=importlib.util.spec_from_file_location('momentum',p/'__init__.py',submodule_search_locations=[str(p)])
-          m=importlib.util.module_from_spec(spec);sys.modules['momentum']=m;spec.loader.exec_module(m)
-          from tools.market_sentiment import persist_today_minute
-          n = persist_today_minute()
-          print(f"[EOD] persist index minute baseline: {n}/2 indexes")
-          PY
       - name: Persist archive stats (归档统计入库, 日报告只列最近 N 条)
         # 监控日报的"归档统计"行读 data/monitor_archive_stats.json, 该文件需跨运行累积;
         # DB 已被 actions/cache 保存, 这里再把统计快照提交入库, 防止 cache 被淘汰后丢失历史。
-        # 同时提交当日指数分时基准(方案①「较昨日同时段」对比依赖)。
+        # 注(2026-12-10): 指数分时基准的固化已移至 position_monitor 收盘后(15:05 CST)
+        # 触发, 因为本 workflow 的 GitHub schedule 漂移到次日凌晨, 抓不到「昨日收盘」分时。
         if: always()
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add data/monitor_archive_stats.json data/index_minute_cache/ 2>/dev/null || true
+          git add data/monitor_archive_stats.json 2>/dev/null || true
           if git diff --cached --quiet; then echo "No changes"; else
             git commit -m "auto: monitor archive stats + index minute baseline" && git pull --rebase --autostash origin main && git push origin main
           fi
