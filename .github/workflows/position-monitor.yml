@@ -14,7 +14,9 @@ permissions:
 jobs:
   monitor:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    # 2026-12-11: 8 → 15 分钟。首次运行需下载 220MB 基准库(~1-3min) + 持仓循环 +
+    # 市场情绪雷达, 8 分钟太紧(此前 kline_cache 空壳导致持仓循环超时, 雷达被吞)。
+    timeout-minutes: 15
     env:
       TZ: Asia/Shanghai
       BARK_DEVICE_KEY: ${{ secrets.BARK_DEVICE_KEY }}
@@ -33,9 +35,27 @@ jobs:
           path: |
             qlib_pro_v16.db
             data/eod_last_date.txt
-          key: state-v1-${{ runner.os }}-${{ hashFiles('config.py') }}
+          # v2(2026-12-11): 旧 state-v1 缓存已腐化为空壳(~686B, 无 kline_cache 表),
+          #   导致 fetch_price 逐只 fallback 慢速抓 API, 45 只 WATCHING 持仓循环超 8 分钟
+          #   timeout → 市场情绪雷达(在持仓循环之后)来不及生成。换 key 强制重建一次。
+          key: state-monitor-v2-${{ runner.os }}-${{ hashFiles('config.py') }}
           restore-keys: |
-            state-v1-${{ runner.os }}-
+            state-monitor-v2-${{ runner.os }}-
+      - name: Download DB baseline (消除空壳, 含 kline_cache 表)
+        # 2026-12-11 修复: 此前 position-monitor 只依赖 actions/cache 且无基准库下载,
+        # state-v1 缓存腐化成 686B 空壳后 kline_cache 表缺失, fetch_price 每只持仓都
+        # 走慢速 API fallback, 持仓循环超时。与 momentum-scan/volume-price-scan 同款:
+        # 库缺失或过小(<100MB)则从 release 下载全量基准库(含完整 kline_cache)。
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ ! -f qlib_pro_v16.db ] || [ "$(stat -c%s qlib_pro_v16.db 2>/dev/null || echo 0)" -lt 104857600 ]; then
+            echo "DB 缺失或过小(<100MB), 从 release db-baseline-v1 下载全量基准库..."
+            gh release download db-baseline-v1 -p qlib_pro_v16.db --clobber
+            echo "下载完成: $(du -h qlib_pro_v16.db | cut -f1)"
+          else
+            echo "DB 已存在(缓存命中), 跳过下载 ($(du -h qlib_pro_v16.db | cut -f1))"
+          fi
       # 既有缓存归档里仍含旧快照, 恢复时会覆盖 checkout 出的最新版 → 用 git 版还原
       - name: Restore snapshot from git
         run: git checkout -- data/limit_board_snapshot.json
