@@ -2010,5 +2010,35 @@
     "weight": 1.0,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-11",
+    "code": "600271",
+    "name": "航天信息",
+    "price": 7.18,
+    "sl_price": 6.821,
+    "tp_price": 7.898000000000001,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-11",
+    "code": "600115",
+    "name": "中国东航",
+    "price": 3.57,
+    "sl_price": 3.39,
+    "tp_price": 3.93,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-11",
+    "code": "600694",
+    "name": "大商股份",
+    "price": 15.63,
+    "sl_price": 14.85,
+    "tp_price": 16.88,
+    "status": "WATCHING",
+    "type": "STRATEGY"
   }
 ]
