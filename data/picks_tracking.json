@@ -1995,5 +1995,20 @@
     "regime_state": null,
     "regime_scale": null,
     "max_pnl": -3.44
+  },
+  {
+    "date": "2026-12-11",
+    "code": "600658",
+    "name": "电子城",
+    "price": 4.0,
+    "sl_price": 3.8,
+    "tp_price": 4.4,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 1.0,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
