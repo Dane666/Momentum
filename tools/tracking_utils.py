@@ -206,6 +206,85 @@ def expire_old_picks(ttl_days: int = 5, statuses: tuple = ('PLAN', 'WATCHING'),
     return len(removed)
 
 
+# TRIGGERED 归档文件(历史触发流水, 与主监控文件分离, 避免主文件线性膨胀)
+ARCHIVE_FILE = str(PROJ / 'data' / 'picks_archive.json')
+
+
+def archive_triggered_picks(ttl_days: int = 30, track_file: str = None,
+                            archive_file: str = None) -> int:
+    """把已触发(status=TRIGGERED / SL_TRIGGERED)且触发时间超过 ttl_days 天的
+    历史记录, 从主 picks_tracking.json 移入独立归档文件 picks_archive.json。
+
+    设计:
+      - 仅移动"已退出"记录(TRIGGERED 等), 永不动 WATCHING / HOLDING / MANUAL
+        等活跃监控, 不影响 position_monitor 止损/止盈扫描。
+      - 归档不删数据, 只是挪到旁路文件, 保留完整流水可追溯(用于复盘/评估)。
+      - 若记录无有效 trigger_time, 保守保留在主文件(不归档)。
+      - 归档文件为 append-only, 重复归档按 date+code+trigger_time 去重。
+    Returns:
+        本次归档条数。
+    """
+    track_file = track_file or TRACK_FILE
+    archive_file = archive_file or ARCHIVE_FILE
+    if not os.path.exists(track_file):
+        return 0
+    try:
+        tracking = json.loads(Path(track_file).read_text(encoding='utf-8'))
+    except Exception:
+        return 0
+    if not tracking:
+        return 0
+
+    cutoff = datetime.now() - timedelta(days=ttl_days)
+    kept, moved = [], []
+    for p in tracking:
+        if p.get('status') in ('TRIGGERED', 'SL_TRIGGERED'):
+            ts = p.get('trigger_time', '')
+            try:
+                # trigger_time 形如 'YYYY-MM-DD HH:MM:SS'
+                t_ = datetime.strptime(str(ts)[:19], '%Y-%m-%d %H:%M:%S')
+            except Exception:
+                kept.append(p)  # 无有效触发时间 -> 保留主文件
+                continue
+            if t_ < cutoff:
+                moved.append(p)
+                continue
+        kept.append(p)
+
+    if not moved:
+        return 0
+
+    # 读取已有归档(可能不存在), 按 (date, code, trigger_time) 去重后追加
+    try:
+        existing = (json.loads(Path(archive_file).read_text(encoding='utf-8'))
+                    if os.path.exists(archive_file) else [])
+    except Exception:
+        existing = []
+    seen = {(r.get('date'), r.get('code'), r.get('trigger_time'))
+            for r in existing}
+    appended = 0
+    for p in moved:
+        key = (p.get('date'), p.get('code'), p.get('trigger_time'))
+        if key in seen:
+            continue
+        existing.append(p)
+        seen.add(key)
+        appended += 1
+
+    try:
+        Path(track_file).write_text(
+            json.dumps(kept, ensure_ascii=False, indent=2), encoding='utf-8')
+        os.makedirs(os.path.dirname(archive_file), exist_ok=True)
+        Path(archive_file).write_text(
+            json.dumps(existing, ensure_ascii=False, indent=2), encoding='utf-8')
+        logger.info("[tracking] 归档 %d 条已触发记录(>%d天) -> %s",
+                    appended, ttl_days, archive_file)
+    except Exception as e:
+        logger.error("[tracking] 归档写入失败: %s", e)
+        return 0
+    return appended
+
+
 def add_picks(picks: list, pick_type: str, sl_ratio: float = 0.95,
               tp_ratio: float = 1.10, date: str = None,
               status: str = 'WATCHING', track_file: str = None,

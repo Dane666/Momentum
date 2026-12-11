@@ -134,6 +134,15 @@ def run():
             logger.info("[Monitor] 自动清理 %d 只过期记录(>%d天)", n_exp, ttl)
     except Exception as e:
         logger.warning("[Monitor] 过期清理失败(跳过): %s", e)
+    # 归档已触发记录(TRIGGERED), 避免主文件线性膨胀
+    try:
+        from momentum.tools.tracking_utils import archive_triggered_picks
+        arch_ttl = int(os.environ.get('ARCHIVE_TTL_DAYS', '30'))
+        n_arch = archive_triggered_picks(ttl_days=arch_ttl)
+        if n_arch:
+            logger.info("[Monitor] 归档 %d 条已触发记录(>%d天)", n_arch, arch_ttl)
+    except Exception as e:
+        logger.warning("[Monitor] 触发记录归档失败(跳过): %s", e)
     tracking = load()
     updated = False; alerts = []
     for i, p in enumerate(tracking):

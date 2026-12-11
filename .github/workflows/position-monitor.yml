@@ -74,7 +74,7 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add data/picks_tracking.json data/limit_board_snapshot.json 2>/dev/null || true
+          git add data/picks_tracking.json data/picks_archive.json data/limit_board_snapshot.json 2>/dev/null || true
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "auto: update position tracking"
           # 并发兜底: 定时任务与手动触发可能同时写快照/跟踪文件, rebase 会内容冲突。
