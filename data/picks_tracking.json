@@ -1704,5 +1704,35 @@
     "tp_price": 10.22,
     "status": "WATCHING",
     "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-14",
+    "code": "000807",
+    "name": "云铝股份",
+    "price": 20.11,
+    "sl_price": 17.09,
+    "tp_price": 23.13,
+    "status": "WATCHING",
+    "type": "LOW_QUALITY",
+    "support": null,
+    "pressure": null,
+    "weight": 0.5977,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-12-14",
+    "code": "605117",
+    "name": "德业股份",
+    "price": 64.01,
+    "sl_price": 54.41,
+    "tp_price": 73.61,
+    "status": "WATCHING",
+    "type": "LOW_QUALITY",
+    "support": null,
+    "pressure": null,
+    "weight": 0.4023,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
