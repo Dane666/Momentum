@@ -1291,7 +1291,7 @@
     "regime_state": null,
     "regime_scale": null,
     "hold_max_days": 20,
-    "max_pnl": 3.37
+    "max_pnl": 3.53
   },
   {
     "date": "2026-12-10",
@@ -1516,14 +1516,19 @@
     "price": 4.0,
     "sl_price": 3.8,
     "tp_price": 4.4,
-    "status": "WATCHING",
+    "status": "TRIGGERED",
     "type": "C_TAIL",
     "support": null,
     "pressure": null,
     "weight": 1.0,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": -2.5
+    "max_pnl": -2.5,
+    "exit_price": 3.8,
+    "pnl_pct": -5.0,
+    "trigger_type": "SL",
+    "trigger_time": "2026-12-14 14:34:40",
+    "pnl_ratio": -5.0
   },
   {
     "date": "2026-12-11",
@@ -1534,7 +1539,7 @@
     "tp_price": 7.898000000000001,
     "status": "WATCHING",
     "type": "STRATEGY",
-    "max_pnl": -0.14
+    "max_pnl": 0.42
   },
   {
     "date": "2026-12-11",
