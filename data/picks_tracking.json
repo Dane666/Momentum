@@ -1674,5 +1674,35 @@
     "weight": 0.5712,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-14",
+    "code": "601800",
+    "name": "中国交建",
+    "price": 6.55,
+    "sl_price": 6.222499999999999,
+    "tp_price": 7.205,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-14",
+    "code": "600114",
+    "name": "东睦股份",
+    "price": 22.1,
+    "sl_price": 21.0,
+    "tp_price": 23.65,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-14",
+    "code": "002631",
+    "name": "德尔未来",
+    "price": 9.29,
+    "sl_price": 8.83,
+    "tp_price": 10.22,
+    "status": "WATCHING",
+    "type": "STRATEGY"
   }
 ]
