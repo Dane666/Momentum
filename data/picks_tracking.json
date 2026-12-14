@@ -1644,5 +1644,35 @@
     "regime_state": null,
     "regime_scale": null,
     "max_pnl": 1.21
+  },
+  {
+    "date": "2026-12-14",
+    "code": "002086",
+    "name": "东方海洋",
+    "price": 6.55,
+    "sl_price": 6.22,
+    "tp_price": 7.21,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.4288,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-12-14",
+    "code": "603119",
+    "name": "浙江荣泰",
+    "price": 55.85,
+    "sl_price": 53.06,
+    "tp_price": 61.44,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.5712,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
