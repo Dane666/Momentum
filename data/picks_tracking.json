@@ -1345,9 +1345,14 @@
     "price": 7.18,
     "sl_price": 6.821,
     "tp_price": 7.898000000000001,
-    "status": "WATCHING",
+    "status": "TRIGGERED",
     "type": "STRATEGY",
-    "max_pnl": 2.09
+    "max_pnl": 2.09,
+    "exit_price": 6.78,
+    "pnl_pct": -5.57,
+    "trigger_type": "SL",
+    "trigger_time": "2026-12-15 11:31:19",
+    "pnl_ratio": -5.57
   },
   {
     "date": "2026-12-11",
