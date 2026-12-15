@@ -1637,5 +1637,20 @@
     "tp_price": 3.57,
     "status": "WATCHING",
     "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-15",
+    "code": "605117",
+    "name": "德业股份",
+    "price": 64.77,
+    "sl_price": 55.05,
+    "tp_price": 74.49,
+    "status": "WATCHING",
+    "type": "LOW_QUALITY",
+    "support": null,
+    "pressure": null,
+    "weight": 1.0,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
