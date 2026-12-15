@@ -1592,5 +1592,20 @@
     "weight": null,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-15",
+    "code": "605208",
+    "name": "永茂泰",
+    "price": 12.55,
+    "sl_price": 11.92,
+    "tp_price": 13.81,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 1.0,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
