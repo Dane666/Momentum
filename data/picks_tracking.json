@@ -1577,5 +1577,20 @@
     "regime_state": null,
     "regime_scale": null,
     "max_pnl": -0.5
+  },
+  {
+    "date": "2026-12-15",
+    "code": "002003",
+    "name": "伟星股份",
+    "price": 13.17,
+    "sl_price": 12.51,
+    "tp_price": 13.85,
+    "status": "PLAN",
+    "type": "VP_PULLBACK",
+    "support": 13.17,
+    "pressure": 13.85,
+    "weight": null,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
