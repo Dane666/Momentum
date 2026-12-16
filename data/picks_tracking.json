@@ -1615,5 +1615,45 @@
     "weight": 1.0,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-16",
+    "code": "605258",
+    "name": "协和电子",
+    "price": 41.67,
+    "sl_price": 39.5865,
+    "tp_price": 45.837,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-16",
+    "code": "600126",
+    "name": "杭钢股份",
+    "price": 6.2,
+    "sl_price": 5.89,
+    "tp_price": 6.82,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-16",
+    "code": "603337",
+    "name": "杰克科技",
+    "price": 44.67,
+    "sl_price": 42.44,
+    "tp_price": 47.8,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-16",
+    "code": "603662",
+    "name": "柯力传感",
+    "price": 63.72,
+    "sl_price": 60.53,
+    "tp_price": 68.18,
+    "status": "WATCHING",
+    "type": "STRATEGY"
   }
 ]
