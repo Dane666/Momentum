@@ -1657,5 +1657,35 @@
     "regime_state": null,
     "regime_scale": null,
     "max_pnl": 1.53
+  },
+  {
+    "date": "2026-12-17",
+    "code": "001208",
+    "name": "华菱线缆",
+    "price": 12.32,
+    "sl_price": 11.7,
+    "tp_price": 13.55,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.5635,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-12-17",
+    "code": "003030",
+    "name": "祖名股份",
+    "price": 26.32,
+    "sl_price": 25.0,
+    "tp_price": 28.95,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.4365,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
