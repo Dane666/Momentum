@@ -118,6 +118,24 @@ def _pct(v: Optional[float]) -> str:
         return "--"
 
 
+def _fmt_signed(v: Optional[float], suffix: str = "%") -> str:
+    if v is None:
+        return "--"
+    try:
+        return f"{float(v):+.1f}{suffix}"
+    except (TypeError, ValueError):
+        return "--"
+
+
+def _fmt_pct(v: Optional[float]) -> str:
+    if v is None:
+        return "--"
+    try:
+        return f"{float(v):.1f}%"
+    except (TypeError, ValueError):
+        return "--"
+
+
 def style_gap(index: Dict[str, dict]) -> Optional[float]:
     """风格裂差 = 上证50日内涨跌幅 - 创业板指日内涨跌幅(方向3)。
 
@@ -365,13 +383,17 @@ def _is_after_close(now: Optional[datetime] = None) -> bool:
     return now.hour >= 15
 
 
-def render_report(national: Dict, limit: Dict, index: Optional[Dict] = None) -> str:
+def render_report(national: Dict, limit: Dict, index: Optional[Dict] = None,
+                  structure: Optional[Dict] = None) -> str:
     """渲染「市场情绪雷达」综合报告(单条 Bark)。
 
     参数:
       national: score_linkage() 结果
       limit:    build_brief() 简报 dict
       index:    实时指数 dict(可选; None 则惰性抓取, 失败降级省略指数段)
+      structure: 资金结构判别 dict(tools.fund_structure.build_fund_structure 结果;
+                 None 则跳过该块以保持纯离线单测, 生产调用方 position_monitor
+                 始终传入)
 
     场景感知(第4点): 收盘后 → 「盘后复盘版」+ 明日交易计划;
     盘中 → 「盘中版」+ 尾盘/当前趋势盯盘。
@@ -466,13 +488,53 @@ def render_report(national: Dict, limit: Dict, index: Optional[Dict] = None) -> 
         if trend:
             lines.append(f"· 趋势定性: {trend}")
 
+    # ---- 二·五、资金结构判别(量能趋势/集中度与主线/量价与广度 → 定性) ----
+    if structure is not None:
+        try:
+            try:
+                from momentum.tools.fund_structure import (
+                    render_structure_lines, cross_conclusion_text)
+            except Exception:
+                from tools.fund_structure import (
+                    render_structure_lines, cross_conclusion_text)
+            lines.append("")
+            lines.extend(render_structure_lines(structure))
+        except Exception as e:
+            logger.warning("[market_sentiment] render fund structure error: %s", e)
+
     # ---- 三、核心定性(四象限结论) ----
     lines.append("\n🚨 核心定性")
     _emoji = ("🔴", "🟢", "🟡", "⚫")
     _clean_label = quad["label"]
     for _e in _emoji:
         _clean_label = _clean_label.replace(_e + " ", "").replace(_e, "")
+    # 存量撤退倾向: ETF无托底/背离 + 资金结构判别为撤退 → 定性升级(而非高切低轮动)
+    if structure and structure.get("available"):
+        if structure.get("is_retreat") and quad.get("quadrant") in ("risk", "divergence"):
+            if quad.get("quadrant") == "risk":
+                _prefix = "ETF 无托底 + 跌停未收敛 + "
+            else:
+                _prefix = "托底与情绪背离 + "
+            quad = dict(quad)
+            quad["reading"] = (
+                f"{_prefix}存量撤退倾向: 量能{structure.get('vol_state')}"
+                f"(MA20 5日{_fmt_signed(structure.get('ma20_chg5_pct'))}), "
+                f"Top3行业成交占比{_fmt_pct(structure.get('top3_share_pct'))}"
+                f"({structure.get('share_trend')}), 近3日持续领涨板块"
+                f"{structure.get('lead_count')}个, 量价{structure.get('pv_state')}; "
+                f"资金在离场而非高低切换轮动。")
     lines.append(f"【{_clean_label}】{quad['reading']}")
+    if structure and structure.get("available"):
+        try:
+            try:
+                from momentum.tools.fund_structure import cross_conclusion_text
+            except Exception:
+                from tools.fund_structure import cross_conclusion_text
+            _cc = cross_conclusion_text(structure)
+            if _cc:
+                lines.append(_cc)
+        except Exception:
+            pass
 
     # ---- 四、操作指令(分级执行) ----
     lines.append("\n💡 操作指令")
@@ -484,7 +546,7 @@ def render_report(national: Dict, limit: Dict, index: Optional[Dict] = None) -> 
         lines.append("· 4. 风险: " + risk)
 
     # ---- 五、题材避险定性(第3点) ----
-    theme_note = _theme_guidance(limit)
+    theme_note = _theme_guidance(limit, structure)
     if theme_note:
         lines.append("\n📌 " + theme_note)
     return "\n".join(lines)
@@ -579,8 +641,12 @@ def _watch_plan(limit: Dict, after_close: bool) -> str:
             "10家以内且指数翻红, 说明托底成功, 可寻机加仓防御ETF。")
 
 
-def _theme_guidance(limit: Dict) -> str:
-    """主线题材定性(第3点: 普跌环境下的题材 = 存量资金高切低避险抱团)。"""
+def _theme_guidance(limit: Dict, structure: Optional[Dict] = None) -> str:
+    """主线题材定性(第3点: 普跌环境下的题材 = 存量资金高切低避险抱团)。
+
+    structure 为资金结构判别且 is_retreat=True 时, 普跌连板改判为
+    「退潮期局部抱团/无承接」, 不再写成「高切低轮动」。
+    """
     themes = limit.get("themes") or []
     if not themes:
         return ""
@@ -591,6 +657,10 @@ def _theme_guidance(limit: Dict) -> str:
     zt = limit.get("zt") or 0
     dt = limit.get("dt") or 0
     if dt > 0 and dt >= zt * 0.2:
+        if structure and structure.get("available") and structure.get("is_retreat"):
+            return (f"主线题材(退潮期局部抱团): {top}{lb_s}。盘面普跌且资金结构"
+                    f"判别为{structure.get('verdict_short')}, 这些连板是存量资金"
+                    f"退潮期的局部抱团, 未见低位承接, 只可低吸不可追高。")
         return (f"主线题材(避险方向): {top}{lb_s}。盘面普跌下这些连板是存量资金"
                 f"「高切低」在防御/低位板块抱团, 只能低吸不可追高。")
     return f"主线题材: {top}{lb_s}。"

@@ -285,14 +285,27 @@ def run():
         etf_res = scan_etf()
         national = score_linkage(etf_res)
         index = fetch_index_readings()
-        notify("📡 市场情绪雷达", render_report(national, limit, index))
+        # 资金结构判别(量能趋势/集中度与主线/量价与广度 → 定性): 失败不拖垮雷达
+        structure = None
+        try:
+            from momentum.tools.fund_structure import build_fund_structure
+            structure = build_fund_structure(update_csv=True)
+        except Exception as se:
+            logger.warning("[Monitor] 资金结构判别生成失败(降级占位): %s", se)
+            structure = {"available": False, "error": str(se)}
+        notify("📡 市场情绪雷达", render_report(national, limit, index,
+                                              structure=structure))
         idx_s = ""
         if index:
             idx_s = " | " + " ".join(
                 f"{r['name']}{r['chg_pct']:+.2f}%" for r in index.values())
-        logger.info("[Monitor] 市场情绪: 涨停%s 跌停%s 炸板%s (ST涨停%s/跌停%s) | 大资金%d/%d异动 | 象限=%s%s",
+        st_s = ""
+        if structure and structure.get("available"):
+            st_s = (f" | 结构:{structure.get('vol_state')}/{structure.get('conc_level')}"
+                    f"/{structure.get('pv_state')}/{structure.get('verdict_short')}")
+        logger.info("[Monitor] 市场情绪: 涨停%s 跌停%s 炸板%s (ST涨停%s/跌停%s) | 大资金%d/%d异动 | 象限=%s%s%s",
                     limit.get('zt'), limit.get('dt'), limit.get('zb'),
                     limit.get('st_zt'), limit.get('st_dt'),
-                    national['n_active'], national['n_total'], national['level'], idx_s)
+                    national['n_active'], national['n_total'], national['level'], idx_s, st_s)
     except Exception as e:
         logger.warning("[Monitor] 市场情绪雷达生成失败(跳过): %s", e)

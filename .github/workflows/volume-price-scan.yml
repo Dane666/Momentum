@@ -189,6 +189,10 @@ jobs:
           from tools.market_sentiment import persist_today_minute
           n = persist_today_minute()
           print(f"[VPScan] persist index minute baseline: {n}/2 indexes")
+          # 资金结构判别: 收盘后固化当日最终值(历史 JSON + 每日记录表)
+          from tools.fund_structure import finalize_fund_structure
+          fs = finalize_fund_structure()
+          print(f"[VPScan] finalize fund structure: {fs.get('verdict') or fs.get('error')}")
           PY
 
       - name: Push plan pool (PLAN) to repo
@@ -203,5 +207,5 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add data/picks_tracking.json data/index_minute_cache/ 2>/dev/null || true
+          git add data/picks_tracking.json data/index_minute_cache/ data/fund_structure_history.json data/fund_structure_daily.csv 2>/dev/null || true
           if git diff --cached --quiet; then echo "No changes"; else git commit -m "auto: volume-price scan plan pool" && git pull --rebase --autostash origin main && git push origin main; fi
