@@ -1687,5 +1687,20 @@
     "weight": 0.4365,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-17",
+    "code": "605117",
+    "name": "德业股份",
+    "price": 63.48,
+    "sl_price": 53.96,
+    "tp_price": 73.0,
+    "status": "WATCHING",
+    "type": "LOW_QUALITY",
+    "support": null,
+    "pressure": null,
+    "weight": 1.0,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
