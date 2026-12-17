@@ -1427,7 +1427,7 @@
     "weight": 0.5977,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": 0.35
+    "max_pnl": 0.75
   },
   {
     "date": "2026-12-14",
@@ -1599,10 +1599,15 @@
     "price": 41.67,
     "sl_price": 39.5865,
     "tp_price": 45.837,
-    "status": "WATCHING",
+    "status": "TRIGGERED",
     "type": "STRATEGY",
     "max_pnl": 9.74,
-    "trail_stop": 42.53
+    "trail_stop": 42.53,
+    "exit_price": 42.27,
+    "pnl_pct": 1.44,
+    "trigger_type": "TRAIL",
+    "trigger_time": "2026-12-17 13:31:42",
+    "pnl_ratio": 1.44
   },
   {
     "date": "2026-12-16",
@@ -1651,7 +1656,7 @@
     "weight": 0.371,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": 0.96
+    "max_pnl": 1.27
   },
   {
     "date": "2026-12-16",
