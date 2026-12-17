@@ -12,22 +12,6 @@
     "type": "STRATEGY"
   },
   {
-    "date": "2026-11-13",
-    "code": "605288",
-    "name": "凯迪股份",
-    "price": 73.89,
-    "sl_price": 70.1955,
-    "tp_price": 81.27900000000001,
-    "status": "TRIGGERED",
-    "type": "STRATEGY",
-    "max_pnl": 1.52,
-    "exit_price": 69.58,
-    "pnl_pct": -5.83,
-    "trigger_type": "SL",
-    "trigger_time": "2026-11-17 13:31:22",
-    "pnl_ratio": -5.83
-  },
-  {
     "date": "2026-11-16",
     "code": "603629",
     "name": "利通电子",
