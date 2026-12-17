@@ -50,22 +50,6 @@
   },
   {
     "date": "2026-11-16",
-    "code": "600853",
-    "name": "龙建股份",
-    "price": 4.46,
-    "sl_price": 4.24,
-    "tp_price": 4.77,
-    "status": "TRIGGERED",
-    "type": "STRATEGY",
-    "max_pnl": -9.42,
-    "exit_price": 4.04,
-    "pnl_pct": -9.42,
-    "trigger_type": "SL",
-    "trigger_time": "2026-11-17 09:32:41",
-    "pnl_ratio": -9.42
-  },
-  {
-    "date": "2026-11-16",
     "code": "603629",
     "name": "利通电子",
     "price": 56.35,
