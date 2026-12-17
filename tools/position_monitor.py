@@ -289,7 +289,13 @@ def run():
         structure = None
         try:
             from momentum.tools.fund_structure import build_fund_structure
-            structure = build_fund_structure(update_csv=True)
+            _zt = limit.get("zt") or 0
+            _zb = limit.get("zb") or 0
+            _tot = _zt + _zb
+            _mq = {"zb_rate": (_zb / _tot) if _tot > 0 else None,
+                   "st_ratio_high": bool(limit.get("st_ratio_high"))}
+            structure = build_fund_structure(update_csv=True,
+                                             market_quality=_mq)
         except Exception as se:
             logger.warning("[Monitor] 资金结构判别生成失败(降级占位): %s", se)
             structure = {"available": False, "error": str(se)}

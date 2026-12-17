@@ -278,15 +278,17 @@ def test_etf_stock_split():
     assert "分2-3批轻仓" in s or "分批" in s   # 傻瓜化买入方式(替代金字塔/网格术语)
 
 
-def test_theme_defensive_tag():
-    """第3点: 普跌环境下主线题材标注「避险方向」+ 高切低定性。"""
+def test_theme_label_is_capital_concentration():
+    """第3点: 主线题材标签改为「资金集中/局部抱团方向」, 不再误标「避险方向」或写「高切低」。"""
     nat = _nat("extreme"); nat["label"] = "🚨 大资金异动（疑似护盘，待确认）"
     lim = _lim(zt=65, dt=16, dz=8, dd=3, trend_dt="creeping")
     lim["zb"] = 38; lim["max_lb"] = 5
-    lim["themes"] = [("化学制品", 4), ("汽车零部", 4), ("小金属", 4)]
+    lim["themes"] = [("消费电子", 5), ("通信设备", 3), ("半导体", 1)]
     s = render_report(nat, lim, _mk_index())
-    assert "避险方向" in s
-    assert "高切低" in s
+    assert "主线题材（资金集中/局部抱团方向）" in s
+    assert "避险方向" not in s
+    assert "高切低" not in s
+    assert "盘面普跌" not in s
 
 
 def test_after_close_vs_intraday():

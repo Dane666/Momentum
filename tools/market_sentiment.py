@@ -136,6 +136,55 @@ def _fmt_pct(v: Optional[float]) -> str:
         return "--"
 
 
+def _fs():
+    """返回 fund_structure 模块(双路径 import 兼容包/脚本两种运行方式)。"""
+    try:
+        from momentum.tools import fund_structure as fs
+    except Exception:
+        from tools import fund_structure as fs
+    return fs
+
+
+def _intraday_amount_yoy(index: Optional[Dict]) -> Optional[float]:
+    """盘中两市成交额较昨日同时段变化(%), 无缓存基准返回 None。"""
+    if not index:
+        return None
+    total_wan = 0.0
+    ts = None
+    for code in ("000001", "399001"):
+        r = index.get(code)
+        if r and r.get("amount"):
+            total_wan += r["amount"]
+            ts = r.get("ts") or ts
+    if total_wan <= 0:
+        return None
+    hhmm = _hhmm_from_ts(ts)
+    if not hhmm:
+        return None
+    prev_total = 0.0
+    prev_ok = 0
+    for code in ("000001", "399001"):
+        if not index.get(code):
+            continue
+        prev_amt = _load_prev_same_time(code, hhmm)
+        if prev_amt is not None:
+            prev_total += prev_amt
+            prev_ok += 1
+    if prev_ok == 2 and prev_total > 0:
+        return ((total_wan * 1e4) - prev_total) / prev_total * 100.0
+    return None
+
+
+def _main_sector_name(structure: Optional[Dict]) -> str:
+    """主线方向名: 优先近3日持续领涨板块, 否则 Top 成交行业第一位。"""
+    s = structure or {}
+    leads = s.get("lead_sectors") or []
+    if leads:
+        return "、".join(leads[:2])
+    top3 = s.get("top3_industries") or []
+    return top3[0] if top3 else ""
+
+
 def style_gap(index: Dict[str, dict]) -> Optional[float]:
     """风格裂差 = 上证50日内涨跌幅 - 创业板指日内涨跌幅(方向3)。
 
@@ -407,6 +456,15 @@ def render_report(national: Dict, limit: Dict, index: Optional[Dict] = None,
     if index is None:
         index = fetch_index_readings()
 
+    # 资金结构判别: 补齐涨跌停池质量(炸板率/ST占比)/ETF脉冲/盘中同比, 并据此重算定性
+    if structure is not None and structure.get("available"):
+        try:
+            structure = _fs().apply_market_context(
+                structure, limit=limit, national=national, index=index,
+                intraday_yoy_pct=_intraday_amount_yoy(index))
+        except Exception as e:
+            logger.warning("[market_sentiment] annotate structure error: %s", e)
+
     lines = [f"📡 市场情绪雷达 | {now.strftime('%Y-%m-%d %H:%M')}（{ver}）", "─" * 36]
 
     # ---- 一、指数读数(缺口一: "托底"发生在什么位置) ----
@@ -491,14 +549,8 @@ def render_report(national: Dict, limit: Dict, index: Optional[Dict] = None,
     # ---- 二·五、资金结构判别(量能趋势/集中度与主线/量价与广度 → 定性) ----
     if structure is not None:
         try:
-            try:
-                from momentum.tools.fund_structure import (
-                    render_structure_lines, cross_conclusion_text)
-            except Exception:
-                from tools.fund_structure import (
-                    render_structure_lines, cross_conclusion_text)
             lines.append("")
-            lines.extend(render_structure_lines(structure))
+            lines.extend(_fs().render_structure_lines(structure))
         except Exception as e:
             logger.warning("[market_sentiment] render fund structure error: %s", e)
 
@@ -523,14 +575,17 @@ def render_report(national: Dict, limit: Dict, index: Optional[Dict] = None,
                 f"({structure.get('share_trend')}), 近3日持续领涨板块"
                 f"{structure.get('lead_count')}个, 量价{structure.get('pv_state')}; "
                 f"资金在离场而非高低切换轮动。")
+        elif structure.get("verdict_short") == "存量抱团" \
+                and quad.get("quadrant") == "speculation":
+            # 存量资金局部抱团 + 质量差(炸板/ST) 的情绪修复: 改判为「存量抱团 / 情绪修复」,
+            # 不写成「游资主导/结构性行情」下可积极跟随的措辞
+            quad = dict(quad)
+            _clean_label = "存量抱团 / 情绪修复"
+            quad["reading"] = _repair_reading(structure, national)
     lines.append(f"【{_clean_label}】{quad['reading']}")
     if structure and structure.get("available"):
         try:
-            try:
-                from momentum.tools.fund_structure import cross_conclusion_text
-            except Exception:
-                from tools.fund_structure import cross_conclusion_text
-            _cc = cross_conclusion_text(structure)
+            _cc = _fs().cross_conclusion_text(structure)
             if _cc:
                 lines.append(_cc)
         except Exception:
@@ -539,8 +594,9 @@ def render_report(national: Dict, limit: Dict, index: Optional[Dict] = None,
     # ---- 四、操作指令(分级执行) ----
     lines.append("\n💡 操作指令")
     lines.append("· 1. ETF端: " + _etf_guidance(index, national))
-    lines.append("· 2. 个股端: " + _stock_guidance(limit, quad))
-    lines.append("· 3. " + _watch_plan(limit, after_close))
+    lines.append("· 2. 个股端: " + _stock_guidance(limit, quad, structure))
+    lines.append("· 3. " + _watch_plan(limit, after_close, national=national,
+                                        index=index, structure=structure))
     risk = _risk_line(index, limit, national, after_close)
     if risk:
         lines.append("· 4. 风险: " + risk)
@@ -602,50 +658,139 @@ def _zb_tag(zb_rate: float) -> str:
     return ""
 
 
-def _stock_guidance(limit: Dict, quad: Dict) -> str:
-    """个股端操作(第2点: 管住手 + 避险主线)。
+def _repair_reading(s: Dict, national: Optional[Dict] = None) -> str:
+    """存量抱团/情绪修复的核心定性段(存量局部抱团 + 低质量普涨修复)。"""
+    n_pulse = s.get("etf_n_pulse")
+    if n_pulse is None and national is not None:
+        n_pulse = national.get("n_pulse_etf", 0)
+    n_pulse = int(n_pulse or 0)
+    if n_pulse >= HUPPAN_MIN_ETF:
+        etf_s = f"宽基ETF {n_pulse}只同步脉冲"
+    elif n_pulse > 0:
+        etf_s = f"宽基ETF无脉冲（仅{n_pulse}只异动）"
+    else:
+        etf_s = "宽基ETF无脉冲"
+    chg = s.get("ma20_chg5_pct")
+    chg_s = "--" if chg is None else f"{chg:+.1f}%"
+    parts = [f"{etf_s}、MA20 5日{chg_s}（{s.get('vol_state') or '--'}），无增量资金"]
+    up = _safe_num(s.get("up_ratio_pct"))
+    med = _safe_num(s.get("up_median20_pct"))
+    qual = _fs().quality_notes(s)
+    if up is not None:
+        base_up = f"上涨占比{up:.0f}%（近20日中位{med:.0f}%）" if med is not None \
+            else f"上涨占比{up:.0f}%"
+        if s.get("breadth_repair"):
+            if qual:
+                parts.append(f"{base_up}说明广度修复，但{qual}，说明普涨含金量低、游资炒小炒差")
+            else:
+                parts.append(f"{base_up}说明广度修复")
+        else:
+            parts.append(base_up)
+    elif qual:
+        parts.append(f"{qual}，赚钱效应质量低")
+    lead = _main_sector_name(s)
+    if lead:
+        parts.append(f"资金向{lead}集中抱团，属存量结构性博弈，轻指数重个股但只低吸不追高")
+    else:
+        parts.append("属存量结构性博弈，轻指数重个股但只低吸不追高")
+    return "；".join(parts) + "。"
 
-    普跌环境下不抄高位题材, 只做底部防御主线低吸; 高标断板即停。
+
+def _safe_num(v) -> Optional[float]:
+    try:
+        f = float(v)
+        return f if f == f else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _stock_guidance(limit: Dict, quad: Dict,
+                    structure: Optional[Dict] = None) -> str:
+    """个股端操作(第2点: 管住手 + 只低吸不追高)。
+
+    普跌/背离环境下不抄高位题材; 质量差(炸板率高/ST炒壳)时明确:
+    只做主线低位低吸, 不追高标, ST/垃圾股不参与, 见炸板即减。
     """
     q = quad.get("quadrant")
     max_lb = limit.get("max_lb", 0)
+    s = structure or {}
+    qual = _fs().quality_notes(s) if s.get("available") else ""
+    quality_bad = bool(qual) or bool(s.get("quality_bad"))
+    main = _main_sector_name(s) if s.get("available") else ""
     if q == "pending":
         return ("首测观望为主, 待趋势确认后再动手; 不追高位题材股, "
-                "可先观察避险主线的承接力度。")
+                "可先观察低位有承接方向的承接力度。")
     if q == "divergence" or q == "risk":
         base = ("坚决不抄底跌幅榜的高位题材股(易遇「指数红盘、个股跌停」), "
-                "只做底部避险主线的低吸, 或干脆空仓。")
+                "只做低位有承接方向的低吸(防御/高股息优先), 或干脆空仓。")
+        if quality_bad and main:
+            base += f"当前只低吸{main}主线低位, ST/垃圾股不参与。"
         if max_lb > 0:
             base += f"最高{max_lb}板高标一旦断板, 立即停止连板接力。"
         return base
-    if q == "speculation":
+    if q == "speculation" or quality_bad:
+        if quality_bad and main:
+            return (f"只做{main}主线低位低吸，不追高标；ST/垃圾股不参与；"
+                    f"最高连板一旦炸板立即减仓。")
+        if quality_bad:
+            return ("只低吸主线低位，不追高标；ST/垃圾股不参与；"
+                    "最高连板一旦炸板立即减仓。")
         return ("紧跟主线龙头低吸(游资抱团), 但最高连板股一旦炸板情绪会瞬间反转, "
                 "见炸板即减仓。")
-    # resonance: 可跟随主线
+    # resonance: 可跟随主线(质量差时仍限制追高)
+    if quality_bad:
+        return ("可跟随主线但只低吸不追高; ST/垃圾股不参与; 最高连板炸板即减仓。")
     return "可积极参与跟随指数共振走强的核心题材主线。"
 
 
-def _watch_plan(limit: Dict, after_close: bool) -> str:
+def _watch_plan(limit: Dict, after_close: bool,
+                national: Optional[Dict] = None,
+                index: Optional[Dict] = None,
+                structure: Optional[Dict] = None) -> str:
     """盯盘预警(第4点+微调: 既设防守底线, 也设进攻信号)。
 
-    微调口径(加多头条件): 不只要「防跌」, 还要「抓右侧」——
-      - 防守底线: 跌停增至20家以上 或 沪指跌破今日低点 → 放弃买入/止损;
-      - 进攻信号: 跌停骤降至10家以内 且 指数翻红 → 托底成功, 可加仓防御ETF。
+    进攻信号必须三条件同时成立, 避免「跌停少+指数红」就被误读为托底成功:
+      跌停≤10家 + 指数翻红 + ETF脉冲/成交额趋势放大。
     """
+    s = structure or {}
+    dt = limit.get("dt")
+    cond_dt = dt is not None and dt <= 10
+    sh = (index or {}).get("000001") or {}
+    chg = _safe_num(sh.get("chg_pct"))
+    cond_idx = chg is not None and chg > 0
+    pulse = (national or {}).get("n_pulse_etf", 0) >= HUPPAN_MIN_ETF
+    # 成交额趋势放大以 MA20 5日变化放量(>+10%)为准; 盘中分时同比(几分钟窗口)
+    # 抖动大, 不作为「趋势放大」依据, 避免 10:15 的同比跳升就误判托底成功
+    cond_amt = s.get("vol_state") == "放量"
+    cond_etf = pulse or cond_amt
+    met = []
+    if cond_dt:
+        met.append(f"跌停{dt}家≤10")
+    if cond_idx:
+        met.append("指数翻红")
+    if cond_etf:
+        met.append("ETF脉冲" if pulse else "成交额趋势放大")
+    if cond_dt and cond_idx and cond_etf:
+        status = "当前三项同时满足，视为托底成功，可寻机加仓防御ETF"
+    elif met:
+        status = f"当前仅满足{'、'.join(met)}，不构成加仓条件"
+    else:
+        status = "当前三项均未满足，不构成加仓条件"
     if after_close:
-        return ("明日盯盘预警: 🔴 防守底线——若明日开盘跌停迅速增至20家以上, "
-                "或沪指跌破今日低点, 放弃买入并止损; 🟢 进攻信号——若跌停骤降至"
-                "10家以内且指数翻红, 说明托底成功, 可寻机加仓防御ETF。")
-    return ("尾盘盯盘预警: 🔴 防守底线——若后续半小时跌停迅速增至20家以上, "
-            "或沪指跌破今日低点, 放弃买入并止损; 🟢 进攻信号——若跌停骤降至"
-            "10家以内且指数翻红, 说明托底成功, 可寻机加仓防御ETF。")
+        head = ("明日盯盘预警: 🔴 防守底线——若明日开盘跌停迅速增至20家以上, "
+                "或沪指跌破今日低点, 放弃买入并止损")
+    else:
+        head = ("尾盘盯盘预警: 🔴 防守底线——若后续半小时跌停迅速增至20家以上, "
+                "或沪指跌破今日低点, 放弃买入并止损")
+    return (head + "; 🟢 进攻信号——跌停≤10家 且 指数翻红 且 ETF出现脉冲/成交额趋势放大, "
+            f"三者同时才视为托底成功; {status}。")
 
 
 def _theme_guidance(limit: Dict, structure: Optional[Dict] = None) -> str:
-    """主线题材定性(第3点: 普跌环境下的题材 = 存量资金高切低避险抱团)。
+    """主线题材定性(第3点)。
 
-    structure 为资金结构判别且 is_retreat=True 时, 普跌连板改判为
-    「退潮期局部抱团/无承接」, 不再写成「高切低轮动」。
+    标签改为「资金集中/局部抱团方向」, 不把消费电子/通信/半导体等科技成长
+    误标成「避险方向」, 也不再把量能走平/广度修复的盘面写成「盘面普跌」「高切低」。
     """
     themes = limit.get("themes") or []
     if not themes:
@@ -653,17 +798,23 @@ def _theme_guidance(limit: Dict, structure: Optional[Dict] = None) -> str:
     top = "、".join(f"{hb}{n}" for hb, n in themes[:5])
     max_lb = limit.get("max_lb", 0)
     lb_s = f" 最高{max_lb}板" if max_lb > 0 else ""
-    # 普跌环境(跌停>涨停时)题材多为防御/低位避险; 否则为进攻主线
-    zt = limit.get("zt") or 0
-    dt = limit.get("dt") or 0
-    if dt > 0 and dt >= zt * 0.2:
-        if structure and structure.get("available") and structure.get("is_retreat"):
-            return (f"主线题材(退潮期局部抱团): {top}{lb_s}。盘面普跌且资金结构"
-                    f"判别为{structure.get('verdict_short')}, 这些连板是存量资金"
-                    f"退潮期的局部抱团, 未见低位承接, 只可低吸不可追高。")
-        return (f"主线题材(避险方向): {top}{lb_s}。盘面普跌下这些连板是存量资金"
-                f"「高切低」在防御/低位板块抱团, 只能低吸不可追高。")
-    return f"主线题材: {top}{lb_s}。"
+    s = structure or {}
+    avail = bool(s.get("available"))
+    if avail and s.get("is_retreat"):
+        return (f"主线题材(退潮期局部抱团): {top}{lb_s}。资金结构判别为"
+                f"{s.get('verdict_short')}, 这些连板是存量资金退潮期的局部抱团, "
+                f"未见低位承接, 只可低吸不可追高。")
+    qual = _fs().quality_notes(s) if avail else ""
+    name = _main_sector_name(s) if avail else ""
+    target = f"向{name}集中抱团" if name else "局部抱团"
+    if avail and s.get("quality_bad"):
+        tail = f"但{qual}，主线接力脆弱，ST/垃圾股不参与，见炸板即减仓"
+    elif avail and s.get("breadth_repair"):
+        tail = "广度修复但非健康普涨，只能低吸不可追高"
+    else:
+        tail = "只能低吸不可追高"
+    return (f"主线题材（资金集中/局部抱团方向）: {top}{lb_s}。"
+            f"属存量资金{target}，{tail}。")
 
 
 def _traded_minutes(ts: Optional[str] = None) -> Optional[int]:

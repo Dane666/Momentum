@@ -11,6 +11,7 @@ from tools.fund_structure import (
     classify_structure, compute_metrics, render_structure_lines,
     cross_conclusion_text, build_fund_structure, update_daily_csv,
     DAILY_CSV_FIELDS, amount_profile_fraction, traded_minutes,
+    apply_market_context,
 )
 
 
@@ -65,11 +66,36 @@ def _today(date="2026-12-17", total=1000e8, up=0.41, mkt=0.2,
 # 定性规则
 # --------------------------------------------------------------------------- #
 def test_classify_offensive():
+    """只有放量(MA20 5日 >+10%)才叫增量试探。"""
     v, short, note = classify_structure(
-        "走平", "走平", True, False, True, "涨放/跌缩",
+        "放量", "放量", True, False, True, "涨放/跌缩",
         lead_count=2, top3_chg_pp=0.8, top3_share=0.43, low_holding=True)
     assert v == "增量试探/结构性进攻"
     assert short == "增量试探"
+
+
+def test_classify_flat_volume_is_not_increment():
+    """量能走平→存量格局: 高集中+主线+涨放跌缩只能叫存量抱团, 不能叫增量试探。"""
+    v, short, note = classify_structure(
+        "走平", "走平", True, False, True, "涨放/跌缩",
+        lead_count=1, top3_chg_pp=2.1, top3_share=0.467, low_holding=False,
+        breadth_repair=True, quality_bad=False)
+    assert v == "存量资金局部抱团/结构性进攻"
+    assert short == "存量抱团"
+    assert "非增量试探" in note
+    assert "增量试探" not in v
+
+
+def test_classify_flat_volume_quality_bad_breadth_repair():
+    """炸板率/ST质量差 + 广度修复: note 写明含金量低、非健康普涨、只低吸不追高。"""
+    v, short, note = classify_structure(
+        "走平", "走平", True, False, True, "涨放/跌缩",
+        lead_count=1, top3_chg_pp=2.1, top3_share=0.467, low_holding=False,
+        breadth_repair=True, quality_bad=True)
+    assert short == "存量抱团"
+    assert "含金量低" in note and "非健康普涨" in note
+    assert "只低吸不追高" in note
+    assert "也非系统性撤退" in note
 
 
 def test_classify_offensive_breadth_weak_is_index_fake_red():
@@ -237,8 +263,15 @@ def test_cross_conclusion_text():
     }
     s = cross_conclusion_text(m)
     assert s.startswith("· 交叉结论：")
-    assert "量能走平偏缩+集中度低(↓)+量价涨缩跌放" in s
+    assert "量能走平偏缩+集中度下降+量价涨缩跌放" in s
     assert "→ 存量撤退倾向" in s
+    # 存量抱团: 交叉结论写成「存量结构性抱团/情绪修复，非增量普涨，非系统性撤退」
+    m2 = {"available": True, "vol_state": "走平", "top3_chg_pp": 2.1,
+          "pv_state": "涨放/跌缩", "verdict_short": "存量抱团",
+          "breadth_repair": True}
+    s2 = cross_conclusion_text(m2)
+    assert "量能走平+集中度上升+量价涨放跌缩+广度修复" in s2
+    assert "→ 存量结构性抱团/情绪修复，非增量普涨，非系统性撤退" in s2
 
 
 def test_build_fund_structure_with_injected_live():
@@ -363,7 +396,7 @@ def test_render_report_inserts_structure_between_sections():
     i_core = s.index("🚨 核心定性")
     assert i_emo < i_str < i_core
     assert "量能趋势" in s and "集中度与主线" in s and "量价与广度" in s
-    assert "交叉结论：量能缩量+集中度低(↓)+量价涨缩跌放 → 资金撤退" in s
+    assert "交叉结论：量能缩量+集中度下降+量价涨缩跌放 → 资金撤退" in s
     # 存量撤退倾向改写核心定性 + 题材不再写高切低
     assert "存量撤退倾向" in s
     assert "高切低" not in s
@@ -390,4 +423,108 @@ def test_render_report_without_structure_unchanged():
            "max_lb": 5, "themes": [("化学制品", 4), ("汽车零部", 4)]}
     s = render_report(nat, lim, _mk_index())
     assert "资金结构判别" not in s
-    assert "高切低" in s
+    assert "资金集中/局部抱团方向" in s
+    assert "高切低" not in s
+    # 进攻信号必须三条件同时成立(跌停≤10 + 指数翻红 + ETF脉冲/成交额趋势放大)
+    assert "ETF出现脉冲/成交额趋势放大" in s
+    assert "三者同时才视为托底成功" in s
+    assert "当前仅满足" in s or "当前三项均未满足" in s
+
+
+# --------------------------------------------------------------------------- #
+# 定性修正(存量抱团/质量差/广度修复/进攻信号三条件)
+# --------------------------------------------------------------------------- #
+def _flat_main_metrics():
+    return {
+        "available": True, "provisional": True, "price_ts": "10:15",
+        "date": "2026-12-17", "vol_state": "走平", "vol_desc": "走平→存量格局",
+        "ma20_chg5_pct": 1.1, "top3_share_pct": 46.8, "top3_chg_pp": 2.2,
+        "share_trend": "↑", "conc_high": True, "conc_low": False,
+        "lead_count": 1, "lead_sectors": ["电子"], "has_main": True,
+        "top3_industries": ["电子", "机械设备", "计算机"],
+        "pv_state": "涨放/跌缩", "pv_ratio": 1.07,
+        "up_ratio": 0.56, "up_median20": 0.37,
+        "up_ratio_pct": 56.0, "up_median20_pct": 37.0,
+        "breadth_repair": True, "breadth_weak": False,
+        "zb_rate": 0.39, "st_ratio_high": True, "quality_bad": True,
+        "etf_n_pulse": 0, "intraday_yoy_pct": 9.9,
+        "low_rvol": None, "high_outflow": False, "low_holding": False,
+    }
+
+
+def test_apply_context_recomputes_verdict_with_quality():
+    m = _flat_main_metrics()
+    m.update({"vol_rule": "走平", "top3_share": 0.468})
+    m.pop("verdict_short", None)
+    out = apply_market_context(m, limit={"zt": 30, "zb": 15,
+                                         "st_ratio_high": True},
+                               national={"n_pulse_etf": 0})
+    assert out["verdict_short"] == "存量抱团"
+    assert out["verdict"] == "存量资金局部抱团/结构性进攻"
+    assert "非增量试探" in out["verdict_note"]
+    assert "含金量低" in out["verdict_note"]
+    assert "非健康普涨" in out["verdict_note"]
+    assert out["quality_bad"] is True
+    assert out["etf_n_pulse"] == 0
+
+
+def test_render_lines_flat_volume_quality_suffixes():
+    m = _flat_main_metrics()
+    v, short, note = classify_structure(
+        "走平", "走平", True, False, True, "涨放/跌缩",
+        lead_count=1, top3_chg_pp=2.2, top3_share=0.468, low_holding=False,
+        breadth_repair=True, quality_bad=True)
+    m.update({"verdict": v, "verdict_short": short, "verdict_note": note})
+    s = "\n".join(render_structure_lines(m))
+    assert "盘中同比+9.9%但ETF无脉冲，不构成增量证据" in s
+    assert "资金向电子集中，有局部主线，但炸板率39%、ST涨停占比超P90，主线质量差/接力脆弱" in s
+    assert "广度修复，但含金量低（炸板率39%、ST涨停占比超P90），非健康普涨" in s
+    assert "判别：存量资金局部抱团/结构性进攻" in s
+    assert "增量试探/结构性进攻" not in s
+
+
+def test_watch_plan_requires_three_conditions():
+    from tools.market_sentiment import _watch_plan
+    lim = {"dt": 8, "zt": 30}
+    idx_red = {"000001": {"chg_pct": 0.4}}
+    idx_green = {"000001": {"chg_pct": -0.4}}
+    calm = {"n_pulse_etf": 0}
+    pulse = {"n_pulse_etf": 3}
+    flat = {"vol_state": "走平", "intraday_yoy_pct": 5.0}
+    # 仅满足跌停≤10 + 指数翻红, 无ETF脉冲/量能放大 → 不构成加仓
+    t1 = _watch_plan(lim, False, national=calm, index=idx_red, structure=flat)
+    assert "三者同时才视为托底成功" in t1
+    assert "当前仅满足跌停8家≤10、指数翻红，不构成加仓条件" in t1
+    # 三项全满足 → 托底成功
+    t2 = _watch_plan(lim, False, national=pulse, index=idx_red, structure=flat)
+    assert "当前三项同时满足，视为托底成功" in t2
+    # 指数绿 + 仅跌停满足
+    t3 = _watch_plan(lim, False, national=calm, index=idx_green, structure=flat)
+    assert "当前仅满足跌停8家≤10，不构成加仓条件" in t3
+    # 成交额趋势放大(放量)也算第三条件
+    t4 = _watch_plan(lim, False, national=calm, index=idx_red,
+                     structure={"vol_state": "放量", "intraday_yoy_pct": None})
+    assert "当前三项同时满足" in t4
+
+
+def test_render_report_repair_override_and_stock_guidance():
+    from tools.market_sentiment import render_report
+    nat = {"level": "calm", "label": "x", "n_active": 1, "n_total": 9,
+           "n_pulse_etf": 0}
+    lim = {"zt": 65, "dt": 5, "delta_zt": 5, "delta_dt": 0, "zb": 15,
+           "delta_zb": None, "trend_dt": None, "max_lb": 3,
+           "themes": [("消费电子", 5), ("通信设备", 3), ("半导体", 1)],
+           "st_ratio_high": True}
+    m = _flat_main_metrics()
+    m.update({"verdict_short": "存量抱团",
+              "verdict": "存量资金局部抱团/结构性进攻",
+              "verdict_note": "量能走平→存量格局，非增量试探"})
+    s = render_report(nat, lim, _mk_index(), structure=m)
+    assert "【存量抱团 / 情绪修复】" in s
+    assert "宽基ETF无脉冲" in s
+    assert "说明广度修复，但炸板率39%、ST涨停占比超P90" in s
+    assert "只做电子主线低位低吸，不追高标；ST/垃圾股不参与" in s
+    assert "非增量普涨，非系统性撤退" in s
+    assert "主线题材（资金集中/局部抱团方向）" in s
+    assert "避险方向" not in s
+    assert "高切低" not in s

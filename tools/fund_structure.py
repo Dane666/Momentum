@@ -76,6 +76,8 @@ RVOL_THRESHOLD = 1.5        # 低位/防御板块承接阈值
 HIGH_SECTOR_N = 5           # 近 20 日涨幅前 5 为高位板块
 LOW_SECTOR_N = 10           # 近 20 日涨幅后 10 为低位/防御板块
 HISTORY_KEEP_DAYS = 60      # 落盘保留近 60 交易日
+ZB_QUALITY_BAD = 0.30      # 炸板率 ≥30% 视为赚钱效应质量差(接力脆弱)
+ETF_PULSE_MIN = 3          # ≥3 只宽基 ETF 同步脉冲才叫「大资金脉冲」(与 market_sentiment 一致)
 
 DAILY_CSV_FIELDS = [
     "日期", "全市场成交额(亿)", "MA20(亿)", "5日变化(%)", "上涨家数占比(%)",
@@ -601,10 +603,19 @@ def compute_metrics(hist_rows: List[Dict], today: Dict,
     breadth_weak = bool(
         up_ratio is not None and up_median20 is not None
         and up_ratio < up_median20 - 0.05 and up_ratio < 0.45)
+    breadth_repair = bool(
+        up_ratio is not None and up_median20 is not None
+        and up_ratio >= up_median20 + 0.05 and up_ratio >= 0.50)
+    # 赚钱效应质量: 炸板率 ≥30% 或 ST涨停占比超历史P90 → 普涨/抱团含金量低
+    zb_rate = _safe_float(today.get("zb_rate"))
+    st_ratio_high = bool(today.get("st_ratio_high"))
+    quality_bad = bool((zb_rate is not None and zb_rate >= ZB_QUALITY_BAD)
+                       or st_ratio_high)
     verdict, verdict_short, verdict_note = classify_structure(
         vol_rule, vol_state, conc_high, conc_low, has_main, pv_state,
         lead_count, top3_chg_pp, top3_share, low_holding,
-        breadth_weak=breadth_weak)
+        breadth_weak=breadth_weak, breadth_repair=breadth_repair,
+        quality_bad=quality_bad)
     _prov = today.get("provisional")
     return {
         "date": today_date,
@@ -641,6 +652,12 @@ def compute_metrics(hist_rows: List[Dict], today: Dict,
         "high_avg_pct": high_avg_pct,
         "high_outflow": high_outflow,
         "low_holding": low_holding,
+        "vol_rule": vol_rule,
+        "breadth_weak": breadth_weak,
+        "breadth_repair": breadth_repair,
+        "zb_rate": zb_rate,
+        "st_ratio_high": st_ratio_high,
+        "quality_bad": quality_bad,
         "verdict": verdict,
         "verdict_short": verdict_short,
         "verdict_note": verdict_note,
@@ -653,37 +670,65 @@ def classify_structure(vol_rule: str, vol_state: str, conc_high: bool,
                        lead_count: Optional[int], top3_chg_pp: Optional[float],
                        top3_share: Optional[float],
                        low_holding: bool,
-                       breadth_weak: bool = False) -> Tuple[str, str, str]:
-    """三行定性规则(顺序: 增量试探 → 资金撤退 → 存量轮动)。
+                       breadth_weak: bool = False,
+                       breadth_repair: bool = False,
+                       quality_bad: bool = False) -> Tuple[str, str, str]:
+    """三行定性规则(顺序: 增量试探 → 存量抱团 → 撤退 → 存量轮动)。
 
-    量能/集中度/量价 → 定性(含偏撤退中间态):
-      放量或走平 + 高集中且持续主线 + 涨放/跌缩 → 增量试探/结构性进攻
-      缩量      + 低集中且无持续主线 + 涨缩/跌放 → 资金撤退/系统性降仓
-      其余(缩量/走平 + 低集中/无主线)           → 存量轮动 (偏撤退/纯轮动)
+    关键口径(修订):
+      - 「增量试探/结构性进攻」只在 量能放量(MA20 5日 > +10%) + 高集中 +
+        有持续主线 + 涨放/跌缩 时成立; 量能走平/缩量时不能称"增量"。
+      - 量能走平 + 高集中 + 有主线 + 涨放/跌缩 → 「存量资金局部抱团/结构性进攻」
+        (short=存量抱团): 钱向主线集中、情绪修复, 但非增量普涨、也非系统性撤退。
+      - 质量差(炸板率高/ST炒壳)时在 note 里明确: 广度修复但含金量低、主线接力脆弱。
+      - 缩量 + 低集中 + 无主线 + 涨缩/跌放 → 资金撤退/系统性降仓;
+        其余缩量/走平 + 低集中/无主线 → 存量轮动(偏撤退/纯轮动)。
     """
     declining = (top3_chg_pp is not None and top3_chg_pp <= -0.3)
-    if vol_rule in ("放量", "走平") and conc_high and has_main \
-            and pv_state == "涨放/跌缩":
+    # 1) 增量试探: 必须放量
+    if vol_rule == "放量" and conc_high and has_main and pv_state == "涨放/跌缩":
         if breadth_weak:
             return ("结构性轮动/分歧（指数虚红）", "存量轮动",
                     "指数虚红、上涨家数占比明显低于近20日中位，非普涨型增量")
+        if quality_bad:
+            return ("增量试探/结构性进攻（主线质量差）", "增量试探",
+                    "量能放大+主线集中，但炸板率高/ST炒壳，赚钱效应不健康、只低吸不追高")
         return ("增量试探/结构性进攻", "增量试探",
-                "量能配合+主线集中，可跟随结构性进攻")
+                "量能放大(MA20 5日显著抬升)+主线集中+涨放跌缩，有增量资金迹象")
+    # 2) 存量抱团: 量能走平下的高集中+主线+涨放跌缩(不是增量)
+    if vol_rule in ("走平",) and conc_high and has_main and pv_state == "涨放/跌缩":
+        if breadth_weak:
+            return ("结构性轮动/分歧（指数虚红）", "存量轮动",
+                    "指数虚红、上涨家数占比明显低于近20日中位，非普涨型增量")
+        if quality_bad and breadth_repair:
+            return ("存量资金局部抱团/结构性进攻", "存量抱团",
+                    "量能走平→存量格局，非增量试探；广度修复但炸板率高/ST炒壳、"
+                    "含金量低，非健康普涨；只低吸不追高，也非系统性撤退")
+        if quality_bad:
+            return ("存量资金局部抱团/结构性进攻", "存量抱团",
+                    "量能走平→存量格局，非增量试探；主线质量差/接力脆弱，只低吸不追高")
+        if breadth_repair:
+            return ("存量资金局部抱团/结构性进攻", "存量抱团",
+                    "量能走平→存量格局，非增量试探；广度修复、资金向主线集中抱团")
+        return ("存量资金局部抱团/结构性进攻", "存量抱团",
+                "量能走平→存量格局，非增量试探；资金向主线集中局部抱团")
+    # 3) 资金撤退
     if vol_rule == "缩量" and conc_low and not has_main \
             and pv_state == "涨缩/跌放":
         return ("资金撤退/系统性降仓", "资金撤退",
                 "缩量+无持续主线+涨缩跌放，属存量撤退倾向、应系统性降仓")
+    # 4) 存量轮动/偏撤退
     if vol_rule in ("缩量", "走平") and (conc_low or not conc_high) \
             and not has_main:
-        if pv_state == "涨缩/跌放" and (declining or lead_count == 0):
+        if pv_state == "涨缩/跌放" and (declining or lead_count == 0) \
+                and vol_rule != "放量":
             return ("存量轮动偏撤退", "存量撤退倾向",
                     "钱在换座位但低位承接不足，未见增量")
         return ("存量轮动：钱在换座位，未离场", "存量轮动",
                 "钱在换座位、未离场，属存量博弈")
     if conc_high and has_main and pv_state == "涨放/跌缩":
-        # 量能未放量但结构不差: 结构性轮动
-        return ("存量轮动：钱在换座位，未离场", "存量轮动",
-                "结构集中且有主线，但量能未确认增量")
+        # 放量但广度弱/其他组合: 结构集中但量价未共振
+        return ("结构性轮动/分歧", "存量轮动", "有主线但量能未确认，等待确认")
     if not has_main and pv_state == "涨缩/跌放" and vol_rule != "放量":
         return ("存量轮动偏撤退", "存量撤退倾向",
                 "钱在换座位但低位承接不足，未见增量")
@@ -751,11 +796,14 @@ def build_fund_structure(now: Optional[datetime] = None,
                          code2ind: Optional[Dict[str, str]] = None,
                          weights: Optional[Dict[str, float]] = None,
                          update_csv: bool = True,
-                         update_history: bool = False) -> Dict:
+                         update_history: bool = False,
+                         market_quality: Optional[Dict] = None) -> Dict:
     """对外总入口: 返回资金结构判别 dict(含 "available" 与 "lines")。
 
     update_csv: 更新每日记录表(盘中写「盘中初值」, 收盘写「收盘」)。
     update_history: 收盘后(或 bootstrap) 把当日最终行写入历史 JSON; 盘中忽略。
+    market_quality: 可选涨跌停池质量 {"zb_rate": 炸板率0~1, "st_ratio_high": bool},
+      用于判断赚钱效应质量(炸板率高/ST炒壳 → 普涨含金量低、主线接力脆弱)。
     """
     now = now or datetime.now()
     after_close = _is_after_close(now)
@@ -769,6 +817,9 @@ def build_fund_structure(now: Optional[datetime] = None,
         if not today:
             base["error"] = "实时行情/行业映射缺失"
             return base
+        if market_quality:
+            today["zb_rate"] = _safe_float(market_quality.get("zb_rate"))
+            today["st_ratio_high"] = bool(market_quality.get("st_ratio_high"))
         metrics = compute_metrics(hist_rows, today, now=now,
                                   after_close=after_close)
         metrics["available"] = True
@@ -797,13 +848,104 @@ def persist_today_history(today: Dict) -> None:
     save_history(rows)
 
 
+def _quality_from_limit_brief() -> Optional[Dict]:
+    """从涨跌停池简报提取赚钱效应质量字段(炸板率/ST涨停占比超P90)。"""
+    try:
+        try:
+            from momentum.tools.limit_board import build_brief
+        except Exception:
+            from tools.limit_board import build_brief
+        lim = build_brief() or {}
+        zt = lim.get("zt") or 0
+        zb = lim.get("zb") or 0
+        tot = zt + zb
+        return {"zb_rate": (zb / tot) if tot > 0 else None,
+                "st_ratio_high": bool(lim.get("st_ratio_high"))}
+    except Exception as e:
+        logger.warning("[fund_structure] load limit brief quality failed: %s", e)
+        return None
+
+
 def finalize_fund_structure(now: Optional[datetime] = None) -> Dict:
     """收盘后固化(volume-price-scan 15:30 调用): 用完整实时行情写历史+CSV。"""
     now = now or datetime.now()
     if not _is_after_close(now):
         logger.info("[fund_structure] finalize skipped: before close")
         return {"available": False, "error": "before close"}
-    return build_fund_structure(now=now, update_csv=True, update_history=True)
+    mq = _quality_from_limit_brief()
+    return build_fund_structure(now=now, update_csv=True, update_history=True,
+                                market_quality=mq)
+
+
+def quality_notes(m: Dict) -> str:
+    """赚钱效应质量差的证据串, 如 '炸板率39%、ST涨停占比超P90'; 质量正常返回 ''。"""
+    if not m:
+        return ""
+    parts = []
+    zb = _safe_float(m.get("zb_rate"))
+    if zb is not None and zb >= ZB_QUALITY_BAD:
+        parts.append(f"炸板率{zb:.0%}")
+    if m.get("st_ratio_high"):
+        parts.append("ST涨停占比超P90")
+    return "、".join(parts)
+
+
+def apply_market_context(m: Dict, limit: Optional[Dict] = None,
+                         national: Optional[Dict] = None,
+                         index: Optional[Dict] = None,
+                         intraday_yoy_pct: Optional[float] = None) -> Dict:
+    """渲染前补齐涨跌停池质量/ETF脉冲/盘中同比, 并据质量重算定性。
+
+    生产调用方 position_monitor 已把质量字段传给 build_fund_structure;
+    本函数兜底用于 render_report 内联标注(例如传入手工 structure 或单测)。
+    """
+    if not m or not m.get("available"):
+        return m
+    out = dict(m)
+    lim = limit or {}
+    zb_rate = _safe_float(out.get("zb_rate"))
+    st_ratio_high = bool(out.get("st_ratio_high"))
+    if lim:
+        zb = lim.get("zb") or 0
+        zt = lim.get("zt") or 0
+        tot = (zt or 0) + zb
+        if zb_rate is None and tot > 0:
+            zb_rate = zb / tot
+        if lim.get("st_ratio_high"):
+            st_ratio_high = True
+    out["zb_rate"] = zb_rate
+    out["st_ratio_high"] = st_ratio_high
+    out["quality_bad"] = bool(
+        (zb_rate is not None and zb_rate >= ZB_QUALITY_BAD) or st_ratio_high)
+    if national is not None:
+        out["etf_n_pulse"] = national.get("n_pulse_etf", 0)
+    if intraday_yoy_pct is not None:
+        out["intraday_yoy_pct"] = intraday_yoy_pct
+    # 广度标记(上游 compute_metrics 已算; 手工 dict 用 up_ratio 兜底)
+    up = _safe_float(out.get("up_ratio"))
+    if up is not None:
+        med = _safe_float(out.get("up_median20"))
+        if med is not None:
+            if "breadth_weak" not in out:
+                out["breadth_weak"] = bool(up < med - 0.05 and up < 0.45)
+            if "breadth_repair" not in out:
+                out["breadth_repair"] = bool(up >= med + 0.05 and up >= 0.50)
+    # 质量/广度变化后重算定性(需保留规则输入; 手工 fixture 无这些键则保持原判定)
+    raw_ok = all(k in out for k in ("vol_rule", "conc_high", "conc_low",
+                                    "has_main", "pv_state", "lead_count",
+                                    "top3_chg_pp"))
+    if raw_ok:
+        v, short, note = classify_structure(
+            out["vol_rule"], out.get("vol_state", ""), out["conc_high"],
+            out["conc_low"], out["has_main"], out["pv_state"],
+            out["lead_count"], out["top3_chg_pp"],
+            _safe_float(out.get("top3_share")), bool(out.get("low_holding")),
+            breadth_weak=bool(out.get("breadth_weak")),
+            breadth_repair=bool(out.get("breadth_repair")),
+            quality_bad=out["quality_bad"])
+        out["verdict"], out["verdict_short"], out["verdict_note"] = v, short, note
+        out["is_retreat"] = short in ("资金撤退", "存量撤退倾向")
+    return out
 
 
 # --------------------------------------------------------------------------- #
@@ -827,12 +969,38 @@ def render_structure_lines(m: Dict) -> List[str]:
     header = ("🔀 资金结构判别（盘中初值）" if prov
               else "🔀 资金结构判别（收盘确认）")
     lines = [header]
+    qual = quality_notes(m)
+    quality_bad = bool(m.get("quality_bad")) or bool(qual)
+    main_names = "、".join(m.get("lead_sectors") or []) or (
+        (m.get("top3_industries") or [""])[0] or "")
 
+    # --- 量能趋势: 走平/缩量时点明"非放量、ETF无脉冲 → 不构成增量证据" ---
     chg = m.get("ma20_chg5_pct")
     chg_s = "--" if chg is None else f"{chg:+.1f}%"
+    vol_state = m.get("vol_state") or ""
+    vol_suffix = ""
+    if vol_state != "放量":
+        yoy = _safe_float(m.get("intraday_yoy_pct"))
+        n_pulse = m.get("etf_n_pulse")
+        yoy_s = "" if yoy is None else f"盘中同比{yoy:+.1f}%"
+        etf_s = ""
+        if n_pulse is not None:
+            n_pulse = int(n_pulse)
+            if n_pulse >= ETF_PULSE_MIN:
+                etf_s = f"{n_pulse}只ETF同步脉冲"
+            elif n_pulse > 0:
+                etf_s = f"ETF无脉冲(仅{n_pulse}只异动)"
+            else:
+                etf_s = "ETF无脉冲"
+        tail = yoy_s + (("但" if (yoy_s and etf_s) else "") + etf_s)
+        if tail:
+            vol_suffix = f"；{tail}，不构成增量证据"
+        else:
+            vol_suffix = "；非放量，不构成增量证据"
     lines.append(
-        f"· 量能趋势：成交额MA20 5日变化 {chg_s}（{m.get('vol_desc')}）")
+        f"· 量能趋势：成交额MA20 5日变化 {chg_s}（{m.get('vol_desc')}）{vol_suffix}")
 
+    # --- 集中度与主线 ---
     top3 = m.get("top3_share_pct")
     top3_s = _fmt_num(top3, "{:.1f}%")
     delta = m.get("top3_chg_pp")
@@ -851,22 +1019,41 @@ def render_structure_lines(m: Dict) -> List[str]:
         else:
             lead_s = "近3日持续领涨板块 0个"
             lead_tag = "（快速轮动/无主线）"
+    main_arrow = ""
+    if lead and lead >= 1:
+        if quality_bad:
+            main_arrow = (f" → 资金向{main_names or '主线'}集中，有局部主线，"
+                          f"但{qual}，主线质量差/接力脆弱")
+        else:
+            main_arrow = f" → 资金向{main_names or '主线'}集中，有局部主线"
+    elif quality_bad:
+        main_arrow = f" → {qual}，赚钱效应质量差、接力脆弱"
     lines.append(
-        f"· 集中度与主线：Top3行业成交占比 {top3_s}{delta_s}；{lead_s}{lead_tag}")
+        f"· 集中度与主线：Top3行业成交占比 {top3_s}{delta_s}；{lead_s}{lead_tag}{main_arrow}")
 
+    # --- 量价与广度 ---
     pv_ratio = m.get("pv_ratio")
     ratio_s = "" if pv_ratio is None else f"（量比{pv_ratio:.2f}）"
     up_pct = m.get("up_ratio_pct")
     med = m.get("up_median20_pct")
     up_s = _fmt_num(up_pct, "{:.0f}%")
     med_s = _fmt_num(med, "{:.0f}%")
+    breadth_s = ""
+    if m.get("breadth_repair"):
+        if quality_bad:
+            breadth_s = f"→ 广度修复，但含金量低（{qual}），非健康普涨"
+        else:
+            breadth_s = "→ 广度修复（偏普涨）"
+    elif m.get("breadth_weak"):
+        breadth_s = "→ 广度走弱（指数虚红，非普涨）"
     lines.append(
         f"· 量价与广度：近5日 {m.get('pv_state')}{ratio_s}；"
-        f"上涨家数占比 {up_s}（近20日中位 {med_s}）")
+        f"上涨家数占比 {up_s}（近20日中位 {med_s}）"
+        + (f" {breadth_s}" if breadth_s else ""))
 
+    # --- 判别 ---
     verdict = m.get("verdict")
     note = m.get("verdict_note") or ""
-    # 承接补充: 高位走弱时标注低位/防御 RVOL 是否 ≥1.5
     rvol = m.get("low_rvol")
     hold_s = ""
     if rvol is not None:
@@ -883,27 +1070,47 @@ def render_structure_lines(m: Dict) -> List[str]:
     return lines
 
 
+_SHORT_DISPLAY = {
+    "存量抱团": "存量结构性抱团/情绪修复",
+}
+
+
 def cross_conclusion_text(m: Dict) -> str:
-    """核心定性里的一句交叉结论: 量能X+集中度X+量价X → 定性。"""
+    """核心定性里的一句交叉结论: 量能X+集中度X+量价X+广度X → 定性。"""
     if not m or not m.get("available"):
         return ""
-    vol = m.get("vol_state")
+    vol = m.get("vol_state") or "--"
     if vol == "走平偏缩":
         vol_s = "走平偏缩"
     else:
-        vol_s = vol or "--"
-    if m.get("conc_high"):
-        conc_s = "高"
-    elif m.get("conc_low"):
-        conc_s = "低"
+        vol_s = vol
+    delta = m.get("top3_chg_pp")
+    if delta is not None and delta > 0.3:
+        conc_s = "上升"
+    elif delta is not None and delta < -0.3:
+        conc_s = "下降"
     else:
-        conc_s = "中"
-    if m.get("top3_chg_pp") is not None and m.get("top3_chg_pp") < 0:
-        conc_s += "(↓)"
-    pv = m.get("pv_state") or "--"
-    pv_s = pv.replace("/", "")
-    return (f"· 交叉结论：量能{vol_s}+集中度{conc_s}+量价{pv_s}"
-            f" → {m.get('verdict_short')}")
+        conc_s = "走平"
+    pv = (m.get("pv_state") or "--").replace("/", "")
+    breadth_s = ""
+    if m.get("breadth_repair"):
+        breadth_s = "+广度修复"
+    elif m.get("breadth_weak"):
+        breadth_s = "+广度走弱"
+    short = m.get("verdict_short") or "--"
+    display = _SHORT_DISPLAY.get(short, short)
+    if short == "存量抱团":
+        tail = "，非增量普涨，非系统性撤退"
+    elif short == "增量试探":
+        tail = "，有增量资金迹象"
+    elif short == "存量撤退倾向":
+        tail = "，钱在换座位但承接不足"
+    elif short == "资金撤退":
+        tail = "，应系统性降仓"
+    else:
+        tail = ""
+    return (f"· 交叉结论：量能{vol_s}+集中度{conc_s}+量价{pv}{breadth_s}"
+            f" → {display}{tail}")
 
 
 # --------------------------------------------------------------------------- #
