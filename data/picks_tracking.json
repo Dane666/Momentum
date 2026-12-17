@@ -13,27 +13,6 @@
   },
   {
     "date": "2026-11-13",
-    "code": "300237",
-    "name": "美晨科技",
-    "price": 3.26,
-    "sl_price": 3.1,
-    "tp_price": 3.59,
-    "status": "TRIGGERED",
-    "type": "C_TAIL",
-    "support": null,
-    "pressure": null,
-    "weight": 1.0,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": -2.76,
-    "exit_price": 3.03,
-    "pnl_pct": -7.06,
-    "trigger_type": "SL",
-    "trigger_time": "2026-11-17 10:01:19",
-    "pnl_ratio": -7.06
-  },
-  {
-    "date": "2026-11-13",
     "code": "605288",
     "name": "凯迪股份",
     "price": 73.89,
@@ -1408,9 +1387,15 @@
     "price": 22.1,
     "sl_price": 21.0,
     "tp_price": 23.65,
-    "status": "WATCHING",
+    "status": "TRIGGERED",
     "type": "STRATEGY",
-    "max_pnl": 3.21
+    "max_pnl": 7.01,
+    "trail_stop": 22.1,
+    "exit_price": 23.65,
+    "pnl_pct": 7.01,
+    "trigger_type": "TP",
+    "trigger_time": "2026-12-17 10:31:25",
+    "pnl_ratio": 7.01
   },
   {
     "date": "2026-12-14",
@@ -1442,7 +1427,7 @@
     "weight": 0.5977,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": 0.25
+    "max_pnl": 0.35
   },
   {
     "date": "2026-12-14",
@@ -1489,7 +1474,8 @@
     "weight": 1.0,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": 2.07
+    "max_pnl": 7.89,
+    "trail_stop": 12.59
   },
   {
     "date": "2026-12-15",
@@ -1615,7 +1601,8 @@
     "tp_price": 45.837,
     "status": "WATCHING",
     "type": "STRATEGY",
-    "max_pnl": 4.1
+    "max_pnl": 9.74,
+    "trail_stop": 42.53
   },
   {
     "date": "2026-12-16",
@@ -1626,7 +1613,7 @@
     "tp_price": 6.82,
     "status": "WATCHING",
     "type": "STRATEGY",
-    "max_pnl": -3.71
+    "max_pnl": -1.45
   },
   {
     "date": "2026-12-16",
@@ -1637,7 +1624,7 @@
     "tp_price": 47.8,
     "status": "WATCHING",
     "type": "STRATEGY",
-    "max_pnl": -0.25
+    "max_pnl": 0.02
   },
   {
     "date": "2026-12-16",
@@ -1648,7 +1635,7 @@
     "tp_price": 68.18,
     "status": "WATCHING",
     "type": "STRATEGY",
-    "max_pnl": 0.52
+    "max_pnl": 2.81
   },
   {
     "date": "2026-12-16",
@@ -1664,7 +1651,7 @@
     "weight": 0.371,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": -0.04
+    "max_pnl": 0.96
   },
   {
     "date": "2026-12-16",
