@@ -1920,5 +1920,20 @@
     "weight": 0.6291,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-18",
+    "code": "002507",
+    "name": "涪陵榨菜",
+    "price": 11.84,
+    "sl_price": 11.25,
+    "tp_price": 12.66,
+    "status": "PLAN",
+    "type": "VP_PULLBACK",
+    "support": 11.84,
+    "pressure": 12.66,
+    "weight": null,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
