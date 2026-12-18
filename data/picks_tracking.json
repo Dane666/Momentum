@@ -1815,5 +1815,50 @@
     "regime_scale": null,
     "hold_max_days": 20,
     "max_pnl": -1.31
+  },
+  {
+    "date": "2026-12-18",
+    "code": "000566",
+    "name": "海南海药",
+    "price": 3.78,
+    "sl_price": 3.59,
+    "tp_price": 4.16,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.3976,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-12-18",
+    "code": "002005",
+    "name": "德豪润达",
+    "price": 2.01,
+    "sl_price": 1.91,
+    "tp_price": 2.21,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.3443,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-12-18",
+    "code": "000635",
+    "name": "英 力 特",
+    "price": 7.17,
+    "sl_price": 6.81,
+    "tp_price": 7.89,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.2581,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
