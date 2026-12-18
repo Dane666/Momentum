@@ -1860,5 +1860,35 @@
     "weight": 0.2581,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-18",
+    "code": "001208",
+    "name": "华菱线缆",
+    "price": 13.1,
+    "sl_price": 12.444999999999999,
+    "tp_price": 14.41,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-18",
+    "code": "603266",
+    "name": "天龙股份",
+    "price": 16.22,
+    "sl_price": 15.41,
+    "tp_price": 17.84,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-18",
+    "code": "002139",
+    "name": "拓邦股份",
+    "price": 10.83,
+    "sl_price": 10.29,
+    "tp_price": 11.7,
+    "status": "WATCHING",
+    "type": "STRATEGY"
   }
 ]
