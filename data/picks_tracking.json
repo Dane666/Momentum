@@ -1600,9 +1600,14 @@
     "price": 6.2,
     "sl_price": 5.89,
     "tp_price": 6.82,
-    "status": "WATCHING",
+    "status": "TRIGGERED",
     "type": "STRATEGY",
-    "max_pnl": -1.45
+    "max_pnl": -1.45,
+    "exit_price": 5.89,
+    "pnl_pct": -5.0,
+    "trigger_type": "SL",
+    "trigger_time": "2026-12-18 09:02:06",
+    "pnl_ratio": -5.0
   },
   {
     "date": "2026-12-16",
@@ -1640,7 +1645,7 @@
     "weight": 0.371,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": 1.27
+    "max_pnl": 1.33
   },
   {
     "date": "2026-12-16",
@@ -1671,7 +1676,8 @@
     "pressure": null,
     "weight": 0.5635,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": 0.32
   },
   {
     "date": "2026-12-17",
@@ -1686,7 +1692,8 @@
     "pressure": null,
     "weight": 0.4365,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": 0.57
   },
   {
     "date": "2026-12-17",
@@ -1701,7 +1708,8 @@
     "pressure": null,
     "weight": 1.0,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": 0.0
   },
   {
     "date": "2026-12-17",
@@ -1732,7 +1740,8 @@
     "weight": null,
     "regime_state": null,
     "regime_scale": null,
-    "hold_max_days": 20
+    "hold_max_days": 20,
+    "max_pnl": 0.0
   },
   {
     "date": "2026-12-17",
@@ -1748,7 +1757,8 @@
     "weight": null,
     "regime_state": null,
     "regime_scale": null,
-    "hold_max_days": 20
+    "hold_max_days": 20,
+    "max_pnl": 0.0
   },
   {
     "date": "2026-12-17",
@@ -1764,7 +1774,8 @@
     "weight": null,
     "regime_state": null,
     "regime_scale": null,
-    "hold_max_days": 20
+    "hold_max_days": 20,
+    "max_pnl": 0.0
   },
   {
     "date": "2026-12-17",
@@ -1780,7 +1791,8 @@
     "weight": null,
     "regime_state": null,
     "regime_scale": null,
-    "hold_max_days": 20
+    "hold_max_days": 20,
+    "max_pnl": 0.0
   },
   {
     "date": "2026-12-17",
@@ -1796,6 +1808,7 @@
     "weight": null,
     "regime_state": null,
     "regime_scale": null,
-    "hold_max_days": 20
+    "hold_max_days": 20,
+    "max_pnl": 0.0
   }
 ]
