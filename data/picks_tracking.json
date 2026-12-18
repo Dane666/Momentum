@@ -1890,5 +1890,35 @@
     "tp_price": 11.7,
     "status": "WATCHING",
     "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-18",
+    "code": "603629",
+    "name": "利通电子",
+    "price": 53.43,
+    "sl_price": 45.42,
+    "tp_price": 61.44,
+    "status": "WATCHING",
+    "type": "LOW_QUALITY",
+    "support": null,
+    "pressure": null,
+    "weight": 0.3709,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-12-18",
+    "code": "605117",
+    "name": "德业股份",
+    "price": 63.74,
+    "sl_price": 54.18,
+    "tp_price": 73.3,
+    "status": "WATCHING",
+    "type": "LOW_QUALITY",
+    "support": null,
+    "pressure": null,
+    "weight": 0.6291,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
