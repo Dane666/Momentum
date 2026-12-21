@@ -1730,5 +1730,35 @@
     "weight": 0.3218,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-21",
+    "code": "600850",
+    "name": "电科数字",
+    "price": 15.83,
+    "sl_price": 15.038499999999999,
+    "tp_price": 17.413,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-21",
+    "code": "605133",
+    "name": "嵘泰股份",
+    "price": 26.91,
+    "sl_price": 25.56,
+    "tp_price": 28.79,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-21",
+    "code": "603997",
+    "name": "继峰股份",
+    "price": 11.37,
+    "sl_price": 10.8,
+    "tp_price": 12.51,
+    "status": "WATCHING",
+    "type": "STRATEGY"
   }
 ]
