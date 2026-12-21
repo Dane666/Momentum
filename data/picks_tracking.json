@@ -1685,5 +1685,50 @@
     "weight": null,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-21",
+    "code": "002076",
+    "name": "星光股份",
+    "price": 2.24,
+    "sl_price": 2.13,
+    "tp_price": 2.46,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.2244,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-12-21",
+    "code": "000768",
+    "name": "中航西飞",
+    "price": 21.29,
+    "sl_price": 20.23,
+    "tp_price": 23.42,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.4538,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-12-21",
+    "code": "002362",
+    "name": "汉王科技",
+    "price": 15.89,
+    "sl_price": 15.1,
+    "tp_price": 17.48,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.3218,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
