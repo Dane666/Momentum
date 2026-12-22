@@ -1734,5 +1734,35 @@
     "regime_scale": null,
     "hold_max_days": 20,
     "max_pnl": -0.7
+  },
+  {
+    "date": "2026-12-22",
+    "code": "605179",
+    "name": "一鸣食品",
+    "price": 26.88,
+    "sl_price": 25.54,
+    "tp_price": 29.57,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.3253,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-12-22",
+    "code": "000560",
+    "name": "我爱我家",
+    "price": 2.91,
+    "sl_price": 2.76,
+    "tp_price": 3.2,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.6747,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
