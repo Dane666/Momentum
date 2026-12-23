@@ -1728,5 +1728,35 @@
     "regime_state": null,
     "regime_scale": null,
     "max_pnl": -1.16
+  },
+  {
+    "date": "2026-12-23",
+    "code": "002338",
+    "name": "奥普光电",
+    "price": 48.95,
+    "sl_price": 46.5,
+    "tp_price": 53.85,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.6107,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-12-23",
+    "code": "002696",
+    "name": "百洋股份",
+    "price": 8.29,
+    "sl_price": 7.88,
+    "tp_price": 9.12,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.3893,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
