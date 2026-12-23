@@ -12,28 +12,6 @@
     "type": "STRATEGY"
   },
   {
-    "date": "2026-11-19",
-    "code": "000656",
-    "name": "金科股份",
-    "price": 1.02,
-    "sl_price": 0.97,
-    "tp_price": 1.12,
-    "status": "TRIGGERED",
-    "type": "C_TAIL",
-    "support": null,
-    "pressure": null,
-    "weight": 0.3511,
-    "regime_state": null,
-    "regime_scale": null,
-    "max_pnl": 5.88,
-    "trail_stop": 1.02,
-    "exit_price": 0.94,
-    "pnl_pct": -7.84,
-    "trigger_type": "SL",
-    "trigger_time": "2026-11-23 10:01:20",
-    "pnl_ratio": -7.84
-  },
-  {
     "date": "2026-11-20",
     "code": "600327",
     "name": "大东方",
