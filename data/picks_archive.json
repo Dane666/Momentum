@@ -2193,5 +2193,26 @@
     "trigger_type": "SL",
     "trigger_time": "2026-11-20 09:34:10",
     "pnl_ratio": -5.45
+  },
+  {
+    "date": "2026-11-19",
+    "code": "002146",
+    "name": "荣盛发展",
+    "price": 1.01,
+    "sl_price": 0.96,
+    "tp_price": 1.11,
+    "status": "TRIGGERED",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.361,
+    "regime_state": null,
+    "regime_scale": null,
+    "max_pnl": -1.98,
+    "exit_price": 0.96,
+    "pnl_pct": -4.95,
+    "trigger_type": "SL",
+    "trigger_time": "2026-11-23 09:01:51",
+    "pnl_ratio": -4.95
   }
 ]
