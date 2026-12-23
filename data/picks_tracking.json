@@ -1758,5 +1758,35 @@
     "weight": 0.3893,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-23",
+    "code": "002139",
+    "name": "拓邦股份",
+    "price": 11.9,
+    "sl_price": 11.305,
+    "tp_price": 13.090000000000002,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-23",
+    "code": "603650",
+    "name": "彤程新材",
+    "price": 49.53,
+    "sl_price": 47.05,
+    "tp_price": 54.48,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-23",
+    "code": "603699",
+    "name": "纽威股份",
+    "price": 48.0,
+    "sl_price": 45.6,
+    "tp_price": 51.84,
+    "status": "WATCHING",
+    "type": "STRATEGY"
   }
 ]
