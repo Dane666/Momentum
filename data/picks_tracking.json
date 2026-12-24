@@ -1889,5 +1889,35 @@
     "weight": 0.6188,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-24",
+    "code": "603297",
+    "name": "永新光学",
+    "price": 114.6,
+    "sl_price": 108.86999999999999,
+    "tp_price": 126.06,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-24",
+    "code": "601177",
+    "name": "杭齿前进",
+    "price": 14.55,
+    "sl_price": 13.82,
+    "tp_price": 15.71,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-24",
+    "code": "603608",
+    "name": "天创股份",
+    "price": 24.91,
+    "sl_price": 23.66,
+    "tp_price": 26.65,
+    "status": "WATCHING",
+    "type": "STRATEGY"
   }
 ]
