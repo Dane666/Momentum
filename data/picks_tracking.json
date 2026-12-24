@@ -1595,14 +1595,19 @@
     "price": 2.91,
     "sl_price": 2.76,
     "tp_price": 3.2,
-    "status": "WATCHING",
+    "status": "TRIGGERED",
     "type": "C_TAIL",
     "support": null,
     "pressure": null,
     "weight": 0.6747,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": -2.06
+    "max_pnl": -2.06,
+    "exit_price": 2.76,
+    "pnl_pct": -5.15,
+    "trigger_type": "SL",
+    "trigger_time": "2026-12-24 13:32:55",
+    "pnl_ratio": -5.15
   },
   {
     "date": "2026-12-22",
@@ -1806,7 +1811,7 @@
     "weight": 0.1548,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": -0.4
+    "max_pnl": -0.08
   },
   {
     "date": "2026-12-23",
@@ -1822,7 +1827,7 @@
     "weight": 0.1829,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": -0.15
+    "max_pnl": 0.36
   },
   {
     "date": "2026-12-23",
@@ -1838,6 +1843,6 @@
     "weight": 0.2695,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": -0.36
+    "max_pnl": -0.23
   }
 ]
