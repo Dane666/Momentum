@@ -2356,5 +2356,21 @@
     "trigger_type": "SL",
     "trigger_time": "2026-11-25 13:04:40",
     "pnl_ratio": -4.99
+  },
+  {
+    "date": "2026-11-23",
+    "code": "000410",
+    "name": "沈阳机床",
+    "price": 6.22,
+    "sl_price": 5.909,
+    "tp_price": 6.8420000000000005,
+    "status": "TRIGGERED",
+    "type": "STRATEGY",
+    "max_pnl": 0.64,
+    "exit_price": 5.87,
+    "pnl_pct": -5.63,
+    "trigger_type": "SL",
+    "trigger_time": "2026-11-25 14:01:43",
+    "pnl_ratio": -5.63
   }
 ]
