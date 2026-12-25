@@ -2025,5 +2025,35 @@
     "regime_scale": null,
     "hold_max_days": 20,
     "max_pnl": 2.6
+  },
+  {
+    "date": "2026-12-25",
+    "code": "002338",
+    "name": "奥普光电",
+    "price": 49.24,
+    "sl_price": 46.778,
+    "tp_price": 54.16400000000001,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-25",
+    "code": "003029",
+    "name": "吉大正元",
+    "price": 24.87,
+    "sl_price": 23.63,
+    "tp_price": 27.36,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-25",
+    "code": "000026",
+    "name": "飞亚达",
+    "price": 32.21,
+    "sl_price": 30.6,
+    "tp_price": 34.46,
+    "status": "WATCHING",
+    "type": "STRATEGY"
   }
 ]
