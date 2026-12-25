@@ -2282,5 +2282,21 @@
     "trigger_type": "TP",
     "trigger_time": "2026-11-24 09:32:56",
     "pnl_ratio": 13.2
+  },
+  {
+    "date": "2026-11-24",
+    "code": "002749",
+    "name": "国光股份",
+    "price": 9.88,
+    "sl_price": 9.39,
+    "tp_price": 10.57,
+    "status": "TRIGGERED",
+    "type": "STRATEGY",
+    "max_pnl": -6.88,
+    "exit_price": 9.2,
+    "pnl_pct": -6.88,
+    "trigger_type": "SL",
+    "trigger_time": "2026-11-25 09:34:39",
+    "pnl_ratio": -6.88
   }
 ]
