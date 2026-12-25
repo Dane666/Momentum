@@ -2298,5 +2298,42 @@
     "trigger_type": "SL",
     "trigger_time": "2026-11-25 09:34:39",
     "pnl_ratio": -6.88
+  },
+  {
+    "date": "2026-11-24",
+    "code": "000026",
+    "name": "飞亚达",
+    "price": 22.42,
+    "sl_price": 21.3,
+    "tp_price": 24.66,
+    "status": "TRIGGERED",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.2701,
+    "regime_state": null,
+    "regime_scale": null,
+    "max_pnl": -3.66,
+    "exit_price": 21.17,
+    "pnl_pct": -5.58,
+    "trigger_type": "SL",
+    "trigger_time": "2026-11-25 10:05:01",
+    "pnl_ratio": -5.58
+  },
+  {
+    "date": "2026-11-24",
+    "code": "000678",
+    "name": "襄阳轴承",
+    "price": 19.64,
+    "sl_price": 18.66,
+    "tp_price": 21.6,
+    "status": "TRIGGERED",
+    "type": "STRATEGY",
+    "max_pnl": -3.56,
+    "exit_price": 18.44,
+    "pnl_pct": -6.11,
+    "trigger_type": "SL",
+    "trigger_time": "2026-11-25 10:05:23",
+    "pnl_ratio": -6.11
   }
 ]
