@@ -1732,5 +1732,35 @@
     "regime_scale": null,
     "hold_max_days": 20,
     "max_pnl": -0.17
+  },
+  {
+    "date": "2026-12-28",
+    "code": "600868",
+    "name": "梅雁吉祥",
+    "price": 2.89,
+    "sl_price": 2.75,
+    "tp_price": 3.18,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.6087,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-12-28",
+    "code": "000890",
+    "name": "法尔胜",
+    "price": 3.78,
+    "sl_price": 3.59,
+    "tp_price": 4.16,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.3913,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
