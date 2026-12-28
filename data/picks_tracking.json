@@ -1762,5 +1762,35 @@
     "weight": 0.3913,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-28",
+    "code": "603906",
+    "name": "龙蟠科技",
+    "price": 15.95,
+    "sl_price": 15.152499999999998,
+    "tp_price": 17.545,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-28",
+    "code": "003040",
+    "name": "楚天龙",
+    "price": 14.88,
+    "sl_price": 14.14,
+    "tp_price": 16.37,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-28",
+    "code": "603270",
+    "name": "金帝股份",
+    "price": 32.9,
+    "sl_price": 31.25,
+    "tp_price": 36.19,
+    "status": "WATCHING",
+    "type": "STRATEGY"
   }
 ]
