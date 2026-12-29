@@ -1367,9 +1367,14 @@
     "price": 49.24,
     "sl_price": 46.778,
     "tp_price": 54.16400000000001,
-    "status": "WATCHING",
+    "status": "TRIGGERED",
     "type": "STRATEGY",
-    "max_pnl": -4.18
+    "max_pnl": -4.18,
+    "exit_price": 46.48,
+    "pnl_pct": -5.61,
+    "trigger_type": "SL",
+    "trigger_time": "2026-12-29 09:31:19",
+    "pnl_ratio": -5.61
   },
   {
     "date": "2026-12-25",
@@ -1433,7 +1438,7 @@
     "weight": 0.2678,
     "regime_state": null,
     "regime_scale": null,
-    "max_pnl": 0.31
+    "max_pnl": 3.73
   },
   {
     "date": "2026-12-25",
@@ -1515,7 +1520,7 @@
     "regime_state": null,
     "regime_scale": null,
     "hold_max_days": 20,
-    "max_pnl": -0.56
+    "max_pnl": -0.45
   },
   {
     "date": "2026-12-25",
@@ -1532,7 +1537,7 @@
     "regime_state": null,
     "regime_scale": null,
     "hold_max_days": 20,
-    "max_pnl": -0.14
+    "max_pnl": 0.0
   },
   {
     "date": "2026-12-25",
@@ -1549,7 +1554,7 @@
     "regime_state": null,
     "regime_scale": null,
     "hold_max_days": 20,
-    "max_pnl": -0.82
+    "max_pnl": -0.41
   },
   {
     "date": "2026-12-25",
@@ -1566,7 +1571,7 @@
     "regime_state": null,
     "regime_scale": null,
     "hold_max_days": 20,
-    "max_pnl": -0.17
+    "max_pnl": 0.34
   },
   {
     "date": "2026-12-28",
@@ -1581,7 +1586,8 @@
     "pressure": null,
     "weight": 0.6087,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": -2.42
   },
   {
     "date": "2026-12-28",
@@ -1596,7 +1602,8 @@
     "pressure": null,
     "weight": 0.3913,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": -2.65
   },
   {
     "date": "2026-12-28",
@@ -1606,7 +1613,8 @@
     "sl_price": 15.152499999999998,
     "tp_price": 17.545,
     "status": "WATCHING",
-    "type": "STRATEGY"
+    "type": "STRATEGY",
+    "max_pnl": -2.45
   },
   {
     "date": "2026-12-28",
@@ -1615,8 +1623,14 @@
     "price": 14.88,
     "sl_price": 14.14,
     "tp_price": 16.37,
-    "status": "WATCHING",
-    "type": "STRATEGY"
+    "status": "TRIGGERED",
+    "type": "STRATEGY",
+    "max_pnl": -5.38,
+    "exit_price": 14.08,
+    "pnl_pct": -5.38,
+    "trigger_type": "SL",
+    "trigger_time": "2026-12-29 09:33:29",
+    "pnl_ratio": -5.38
   },
   {
     "date": "2026-12-28",
@@ -1626,7 +1640,8 @@
     "sl_price": 31.25,
     "tp_price": 36.19,
     "status": "WATCHING",
-    "type": "STRATEGY"
+    "type": "STRATEGY",
+    "max_pnl": -0.15
   },
   {
     "date": "2026-12-28",
@@ -1641,7 +1656,8 @@
     "pressure": null,
     "weight": 0.1628,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": -0.01
   },
   {
     "date": "2026-12-28",
@@ -1656,7 +1672,8 @@
     "pressure": null,
     "weight": 0.2617,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": 4.37
   },
   {
     "date": "2026-12-28",
@@ -1671,7 +1688,8 @@
     "pressure": null,
     "weight": 0.1735,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": 0.0
   },
   {
     "date": "2026-12-28",
@@ -1686,7 +1704,8 @@
     "pressure": null,
     "weight": 0.2147,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": -1.21
   },
   {
     "date": "2026-12-28",
@@ -1701,6 +1720,7 @@
     "pressure": null,
     "weight": 0.1873,
     "regime_state": null,
-    "regime_scale": null
+    "regime_scale": null,
+    "max_pnl": 0.71
   }
 ]
