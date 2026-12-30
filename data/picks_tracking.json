@@ -1507,5 +1507,20 @@
     "regime_state": null,
     "regime_scale": null,
     "max_pnl": -0.95
+  },
+  {
+    "date": "2026-12-30",
+    "code": "600654",
+    "name": "中安科",
+    "price": 3.23,
+    "sl_price": 3.07,
+    "tp_price": 3.55,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 1.0,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
