@@ -1522,5 +1522,35 @@
     "weight": 1.0,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2026-12-30",
+    "code": "600579",
+    "name": "中化装备",
+    "price": 7.57,
+    "sl_price": 7.1915,
+    "tp_price": 8.327000000000002,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-30",
+    "code": "600392",
+    "name": "盛和资源",
+    "price": 17.35,
+    "sl_price": 16.48,
+    "tp_price": 18.56,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2026-12-30",
+    "code": "001332",
+    "name": "锡装股份",
+    "price": 24.54,
+    "sl_price": 23.31,
+    "tp_price": 26.26,
+    "status": "WATCHING",
+    "type": "STRATEGY"
   }
 ]
