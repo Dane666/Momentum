@@ -1714,5 +1714,50 @@
     "regime_scale": null,
     "hold_max_days": 20,
     "max_pnl": -0.14
+  },
+  {
+    "date": "2026-12-31",
+    "code": "605318",
+    "name": "法狮龙",
+    "price": 102.99,
+    "sl_price": 97.84,
+    "tp_price": 113.29,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.2873,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-12-31",
+    "code": "600362",
+    "name": "江西铜业",
+    "price": 31.2,
+    "sl_price": 29.64,
+    "tp_price": 34.32,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.4462,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2026-12-31",
+    "code": "002870",
+    "name": "香山股份",
+    "price": 34.61,
+    "sl_price": 32.88,
+    "tp_price": 38.07,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.2665,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
