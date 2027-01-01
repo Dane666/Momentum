@@ -1,13 +1,13 @@
 {
-  "generated": "2026-12-02 13:21",
+  "generated": "2027-01-02 00:24",
   "regimes_definition": "bull=nav>=MA20且>=MA60; bear=nav<MA20且<MA60; ranging=交叉区",
   "current_regime": {
-    "date": "2026-12-02",
+    "date": "2026-12-31",
     "regime": "bear"
   },
   "macro_overwrite": {
     "current": {
-      "date": "2026-12-02",
+      "date": "2026-12-31",
       "level": "normal",
       "allow_new": true,
       "position_scale": 1.0,
@@ -86,70 +86,70 @@
     },
     "momentum": {
       "natural": {
-        "n": 94,
-        "winrate": 44.68,
-        "avg_ret": 0.1,
-        "sharpe": 0.316,
-        "profit_pct": 9.86,
-        "max_dd": 17.18
+        "n": 95,
+        "winrate": 43.16,
+        "avg_ret": 0.0,
+        "sharpe": 0.092,
+        "profit_pct": 0.36,
+        "max_dd": 24.34
       },
       "bull": {
-        "n": 81,
-        "winrate": 45.68,
-        "avg_ret": 0.1,
-        "sharpe": 0.278,
-        "profit_pct": 7.78,
-        "max_dd": 12.22
+        "n": 80,
+        "winrate": 45.0,
+        "avg_ret": 0.06,
+        "sharpe": 0.207,
+        "profit_pct": 5.15,
+        "max_dd": 16.12
       },
       "bear": {
-        "n": 33,
-        "winrate": 39.39,
-        "avg_ret": -0.4,
-        "sharpe": -0.61,
-        "profit_pct": -13.13,
-        "max_dd": 19.48
+        "n": 28,
+        "winrate": 39.29,
+        "avg_ret": -0.23,
+        "sharpe": -0.24,
+        "profit_pct": -6.37,
+        "max_dd": 16.27
       },
       "ranging": {
-        "n": 17,
-        "winrate": 41.18,
-        "avg_ret": 0.03,
-        "sharpe": 0.069,
-        "profit_pct": 0.56,
-        "max_dd": 10.97
+        "n": 18,
+        "winrate": 38.89,
+        "avg_ret": -0.17,
+        "sharpe": -0.095,
+        "profit_pct": -3.03,
+        "max_dd": 14.15
       }
     },
     "c_tail": {
       "natural": {
-        "n": 594,
-        "winrate": 47.47,
-        "avg_ret": 0.86,
-        "sharpe": 0.72,
-        "profit_pct": 84.07,
+        "n": 615,
+        "winrate": 48.13,
+        "avg_ret": 1.04,
+        "sharpe": 0.906,
+        "profit_pct": 150.24,
         "max_dd": 61.39
       },
       "bull": {
         "n": 295,
         "winrate": 51.19,
         "avg_ret": 1.87,
-        "sharpe": 1.758,
-        "profit_pct": 454.69,
-        "max_dd": 40.92
+        "sharpe": 1.678,
+        "profit_pct": 427.75,
+        "max_dd": 31.87
       },
       "bear": {
-        "n": 128,
-        "winrate": 38.28,
-        "avg_ret": -1.18,
-        "sharpe": -0.849,
-        "profit_pct": -48.56,
-        "max_dd": 60.38
+        "n": 137,
+        "winrate": 40.88,
+        "avg_ret": -0.58,
+        "sharpe": -0.378,
+        "profit_pct": -31.53,
+        "max_dd": 58.22
       },
       "ranging": {
-        "n": 113,
-        "winrate": 55.75,
-        "avg_ret": 1.88,
-        "sharpe": 1.219,
-        "profit_pct": 89.94,
-        "max_dd": 28.44
+        "n": 125,
+        "winrate": 56.0,
+        "avg_ret": 2.18,
+        "sharpe": 1.378,
+        "profit_pct": 127.6,
+        "max_dd": 26.94
       }
     }
   },
@@ -160,7 +160,7 @@
       "winrate": 51.19,
       "avg_ret": 1.87,
       "n": 295,
-      "sharpe": 1.758,
+      "sharpe": 1.678,
       "reason": "牛市(多头)：C-Tail 回测最优(胜率51.19%/均收益1.87%, n=295)，建议优先采用"
     },
     "bear": {
@@ -175,11 +175,11 @@
     "ranging": {
       "strategy": "c_tail",
       "confidence": "high",
-      "winrate": 55.75,
-      "avg_ret": 1.88,
-      "n": 113,
-      "sharpe": 1.219,
-      "reason": "震荡市：C-Tail 回测最优(胜率55.75%/均收益1.88%, n=113)，建议优先采用"
+      "winrate": 56.0,
+      "avg_ret": 2.18,
+      "n": 125,
+      "sharpe": 1.378,
+      "reason": "震荡市：C-Tail 回测最优(胜率56.0%/均收益2.18%, n=125)，建议优先采用"
     }
   }
 }
