@@ -1879,5 +1879,35 @@
     "weight": 0.2891,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2027-01-01",
+    "code": "002850",
+    "name": "科达利",
+    "price": 189.22,
+    "sl_price": 179.759,
+    "tp_price": 208.14200000000002,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2027-01-01",
+    "code": "002708",
+    "name": "光洋股份",
+    "price": 33.5,
+    "sl_price": 31.82,
+    "tp_price": 36.85,
+    "status": "WATCHING",
+    "type": "STRATEGY"
+  },
+  {
+    "date": "2027-01-01",
+    "code": "002116",
+    "name": "中国海诚",
+    "price": 7.16,
+    "sl_price": 6.8,
+    "tp_price": 7.73,
+    "status": "WATCHING",
+    "type": "STRATEGY"
   }
 ]
