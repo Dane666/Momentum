@@ -1834,5 +1834,50 @@
     "weight": 0.1829,
     "regime_state": null,
     "regime_scale": null
+  },
+  {
+    "date": "2027-01-01",
+    "code": "002870",
+    "name": "香山股份",
+    "price": 34.8,
+    "sl_price": 33.06,
+    "tp_price": 38.28,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.2626,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2027-01-01",
+    "code": "600362",
+    "name": "江西铜业",
+    "price": 31.28,
+    "sl_price": 29.72,
+    "tp_price": 34.41,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.4483,
+    "regime_state": null,
+    "regime_scale": null
+  },
+  {
+    "date": "2027-01-01",
+    "code": "605318",
+    "name": "法狮龙",
+    "price": 103.2,
+    "sl_price": 98.04,
+    "tp_price": 113.52,
+    "status": "WATCHING",
+    "type": "C_TAIL",
+    "support": null,
+    "pressure": null,
+    "weight": 0.2891,
+    "regime_state": null,
+    "regime_scale": null
   }
 ]
